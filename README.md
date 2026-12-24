@@ -5,7 +5,7 @@
 **A self-hosted music player web app with YouTube Music search.**
 Single Python file, runs on your PC and works great on your phone.
 
-[K Music page](https://kovuki.vercel.app/en/k-music) · [Türkçe](https://kovuki.vercel.app/k-music) · [All projects by Kovuki](https://kovuki.vercel.app/en)
+[K Music page](https://klydo-hub.vercel.app/en/k-music) · [Türkçe](https://klydo-hub.vercel.app/k-music) · [All projects by Klydo](https://klydo-hub.vercel.app/en)
 
 <img src="https://img.shields.io/badge/Python-3.10+-3776AB?style=flat-square&logo=python&logoColor=white" alt="Python"/>
 <img src="https://img.shields.io/badge/Flask-000000?style=flat-square&logo=flask&logoColor=white" alt="Flask"/>

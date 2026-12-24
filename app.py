@@ -27,534 +27,194 @@ DOWNLOAD_FOLDER = "k_cache"
 if not os.path.exists(DOWNLOAD_FOLDER):
     os.makedirs(DOWNLOAD_FOLDER)
 
-# --- ARAYÜZ (HTML/CSS/JS) - MOBİL İÇİN OPTİMİZE EDİLDİ ---
-HTML_TEMPLATE = '''
+# --- ARAYÜZ (HTML/CSS/JS) ---
+HTML_TEMPLATE = r'''
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>K Music</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@800;900&family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <style>
-        :root {
-            --bg: #050505; --sidebar: #000000; --card: #121212; --accent: #ffffff;
-            --text-main: #ffffff; --text-sub: #a7a7a7; --radius-lg: 30px; --radius-sm: 15px;
-            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; -webkit-tap-highlight-color: transparent; }
-        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--text-main); height: 100vh; overflow: hidden; display: flex; flex-direction: column; margin: 0; }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#131013">
+<title>K Music</title>
+<style>
+/* A record player for the screen. --acc comes from the cover that is playing. */
+:root { --acc: #ff5a4c; --bg: #131013; --side: #0d0b0d; --card: #1d191d; --line: #ffffff14; --ink: #f6f1ee; --sub: #a89fa3; --font: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; color-scheme: dark; }
+* { margin: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+body { font: 15px/1.45 var(--font); color: var(--ink); background: var(--bg); height: 100vh; height: 100dvh; overflow: hidden; }
+button, input { font: inherit; color: inherit; background: none; border: 0; padding: 0; } button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; border-radius: 8px; }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; display: block; flex: none; }
+.fill svg, svg.fill { fill: currentColor; }
+h1, h2 { font-weight: 650; letter-spacing: -.02em; line-height: 1.12; }
+.app { height: 100%; display: grid; grid-template: minmax(0, 1fr) 96px / 236px minmax(0, 1fr) 372px; }
 
-        /* Masaüstü barları gizlendi, tam ekran web/mobil deneyimi */
-        .titlebar { display: none !important; }
+/* left */
+.side { background: var(--side); padding: 26px 16px; display: flex; flex-direction: column; gap: 3px; overflow-y: auto; scrollbar-width: none; }
+.brand { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 700; padding: 0 10px 24px; } .brand svg { width: 32px; height: 32px; stroke: none; }
+.nav { display: flex; align-items: center; gap: 13px; width: 100%; padding: 10px 12px; border-radius: 10px; color: var(--sub); font-weight: 550; text-align: left; transition: color .15s, background-color .15s; }
+.nav span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .nav:hover { color: var(--ink); } .nav.on { color: var(--ink); background: #ffffff12; } .nav.on svg { color: var(--acc); }
+.side h3 { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: var(--sub); padding: 24px 12px 8px; } .side h3 button { color: var(--sub); } .side h3 button:hover { color: var(--ink); }
+.pl { width: 26px; height: 26px; border-radius: 6px; flex: none; background: var(--c, #554a50); display: grid; place-items: center; } .pl svg { width: 14px; height: 14px; color: #fff; }
 
-        .layout { flex: 1; display: grid; grid-template-columns: 280px 1fr; padding: 12px; gap: 12px; overflow: hidden; transition: var(--transition); }
-        .sidebar { background: var(--sidebar); border-radius: var(--radius-lg); padding: 30px 20px; display: flex; flex-direction: column; gap: 8px; border: 1px solid #1a1a1a; overflow-y: auto; scrollbar-width: none; }
-        .logo { font-family: 'Outfit', sans-serif; font-size: 28px; font-weight: 900; letter-spacing: -0.5px; margin-bottom: 30px; padding-left: 15px; color: #ffffff; }
-        .logo-music { background: linear-gradient(135deg, #d7d7d7 0%, #666666 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+/* middle */
+.main { overflow-y: auto; padding: 24px 34px 40px; scrollbar-width: thin; scrollbar-color: #ffffff2b transparent; background: radial-gradient(900px 460px at 60% -120px, color-mix(in srgb, var(--acc) 26%, transparent), transparent); transition: background .6s; }
+.find { display: flex; align-items: center; gap: 12px; height: 46px; max-width: 460px; padding: 0 18px; border-radius: 23px; background: #ffffff12; border: 1px solid transparent; color: var(--sub); transition: border-color .15s, background-color .15s; } .find:focus-within { border-color: var(--acc); background: #ffffff1c; } .find input { flex: 1; outline: 0; color: var(--ink); } .find input::placeholder { color: var(--sub); }
+.head { display: flex; justify-content: space-between; align-items: end; gap: 20px; margin: 32px 0 18px; } .head h1 { font-size: 30px; } .head p { color: var(--sub); margin-top: 5px; } .text { color: var(--sub); font-weight: 550; } .text:hover { color: var(--ink); }
+.big { display: grid; grid-template-columns: 208px 1fr; gap: 28px; align-items: end; padding: 22px; border-radius: 20px; background: linear-gradient(105deg, color-mix(in srgb, var(--mine, #7a5cff) 62%, #15101a), color-mix(in srgb, var(--mine, #7a5cff) 16%, #1b171b)); } .big img { width: 208px; height: 208px; border-radius: 12px; object-fit: cover; box-shadow: 0 18px 40px #0007; } .big h2 { font-size: clamp(30px, 3.6vw, 52px); letter-spacing: -.035em; } .big p { font-size: 17px; margin: 8px 0 20px; color: #ffffffc9; } .acts { display: flex; gap: 10px; align-items: center; }
+.go { display: inline-flex; align-items: center; gap: 9px; background: #fff; color: #16110f; font-weight: 650; padding: 11px 22px 11px 18px; border-radius: 24px; } .go:hover { background: #ffe9df; } .go svg { width: 17px; height: 17px; }
+.round { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #ffffff1f; } .round:hover { background: #ffffff33; } .on-fav svg { fill: var(--acc); stroke: var(--acc); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 26px 20px; }
+.tile { position: relative; cursor: pointer; } .tile .art { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: var(--card); } .tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .35s cubic-bezier(.2, .8, .2, 1); } .tile:hover img { transform: scale(1.045); } .tile b, .tile small, .row b, .row small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tile b { font-weight: 600; margin-top: 11px; } .tile small, .row small { color: var(--sub); font-size: 13.5px; }
+.tile .over { position: absolute; inset: auto 8px 8px; display: flex; justify-content: space-between; opacity: 0; transform: translateY(6px); transition: opacity .18s, transform .18s; } .tile:hover .over, .tile:focus-within .over, .tile.now .over { opacity: 1; transform: none; } .over button { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: #100d10d9; } .over button:hover { background: #000; } .over .play { background: #fff !important; color: #16110f; } .over svg { width: 17px; height: 17px; } .tile.now b, .row.now b { color: var(--acc); }
+.list { display: grid; } .row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 9px 12px; border-radius: 12px; cursor: pointer; } .row:hover { background: #ffffff0d; } .row img { width: 52px; height: 52px; border-radius: 8px; object-fit: cover; background: var(--card); } .row b { font-weight: 600; } .tools { display: flex; gap: 6px; color: var(--sub); } .tools button { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; } .tools button:hover { color: var(--ink); background: #ffffff14; } .done { color: var(--acc); }
+.past { display: flex; flex-wrap: wrap; gap: 10px; } .past button { display: flex; gap: 10px; align-items: center; padding: 10px 17px; border-radius: 21px; background: #ffffff12; font-weight: 550; } .past button:hover { background: #ffffff24; } .past svg { width: 16px; height: 16px; color: var(--sub); }
+.empty { color: var(--sub); padding: 26px 2px; }
 
-        .nav-head { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #555; font-weight: 800; padding: 10px 15px; margin-top: 15px; letter-spacing: 1px; }
-        .nav-head i { font-size: 14px; cursor: pointer; color: var(--text-sub); transition: 0.2s; }
-        .nav-head i:hover { color: #ffffff; transform: scale(1.2); }
-        .nav-item { padding: 14px 20px; border-radius: var(--radius-sm); color: var(--text-sub); cursor: pointer; display: flex; align-items: center; justify-content: flex-start; gap: 15px; transition: var(--transition); font-weight: 600; font-size: 14px; }
-        .nav-item:hover, .nav-item.active { background: #1a1a1a; color: white; }
-        .nav-item i.left-icon { width: 20px; text-align: center; }
+/* right: the record that is playing */
+.deck { background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 34%, #171217), #171317 62%); padding: 26px 26px 0; display: flex; flex-direction: column; min-height: 0; transition: background .6s; }
+.disc { position: relative; width: 100%; aspect-ratio: 1; flex: none; } .vinyl { position: absolute; inset: 0; border-radius: 50%; background: repeating-radial-gradient(circle at 50%, #ffffff0a 0 1px, transparent 1px 4px), conic-gradient(from 20deg, #141114, #3a343a 8%, #141114 19%, #141114 48%, #37313a 58%, #141114 69%, #141114); box-shadow: 0 24px 50px #0008; animation: turn 6s linear infinite paused; } .playing .vinyl { animation-play-state: running; } .vinyl img, .vinyl i { position: absolute; inset: 27%; width: 46%; height: 46%; border-radius: 50%; object-fit: cover; } .vinyl i { background: var(--acc); } .vinyl::after { content: ""; position: absolute; inset: 48.4%; border-radius: 50%; background: #171317; box-shadow: 0 0 0 1px #0006; } @keyframes turn { to { transform: rotate(360deg); } }
+.arm { position: absolute; right: -1%; top: -4%; width: 34%; height: 62%; overflow: visible; transform-origin: 82% 12%; transform: rotate(-17deg); transition: transform .9s cubic-bezier(.3, .8, .2, 1); stroke: none; } .playing .arm { transform: rotate(4deg); }
+.who { display: flex; gap: 12px; align-items: start; justify-content: space-between; margin: 24px 0 14px; } .who h2 { font-size: 24px; overflow-wrap: anywhere; } .who p { color: #ffffffb0; margin-top: 3px; }
+.tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--line); } .tabs button { padding: 9px 0; font-weight: 600; color: var(--sub); border-bottom: 2px solid transparent; margin-bottom: -1px; } .tabs .on { color: var(--ink); border-color: var(--acc); }
+.pane { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 0 20px; scrollbar-width: none; } .pane .row { grid-template-columns: 42px minmax(0, 1fr); gap: 13px; padding: 7px 8px; margin: 0 -8px; } .pane .row img { width: 42px; height: 42px; } .words { white-space: pre-wrap; font-size: 17px; line-height: 1.85; font-weight: 550; color: #ffffffd9; }
 
-        .content { background: linear-gradient(180deg, #1a1a1a 0%, #050505 100%); border-radius: var(--radius-lg); padding: 40px; overflow-y: auto; position: relative; scrollbar-width: none; margin-bottom: 90px; transition: var(--transition); }
-        .search-container { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; gap: 20px; margin-bottom: 40px; }
-        .search-box { background: rgba(255,255,255,0.1); backdrop-filter: blur(20px); border-radius: 50px; padding: 14px 25px; display: flex; align-items: center; gap: 15px; width: 450px; border: 1px solid rgba(255,255,255,0.05); transition: var(--transition); }
-        .search-box:focus-within { width: 500px; background: rgba(255,255,255,0.15); border-color: #444; }
-        .search-box input { background: none; border: none; color: white; width: 100%; font-size: 15px; transition: 0.3s; }
+/* bottom */
+.bar { grid-column: 1 / -1; background: var(--side); border-top: 1px solid var(--line); display: grid; grid-template-columns: 236px minmax(0, 1fr) 346px; gap: 26px; align-items: center; padding: 0 26px; }
+.mini { display: flex; align-items: center; gap: 13px; min-width: 0; } .mini img { width: 52px; height: 52px; border-radius: 9px; object-fit: cover; flex: none; } .mini div { min-width: 0; } .mini b, .mini small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mini small { color: var(--sub); }
+.mid { display: grid; gap: 7px; justify-items: center; } .keys { display: flex; align-items: center; gap: 22px; } .keys button { color: var(--sub); } .keys button:hover { color: var(--ink); } .keys .pp { width: 46px; height: 46px; border-radius: 50%; background: var(--ink); color: #16110f; display: grid; place-items: center; transition: transform .15s; } .keys .pp:hover { color: #16110f; transform: scale(1.06); } .busy .pp svg { animation: turn .9s linear infinite; }
+.time { width: 100%; max-width: 640px; display: grid; grid-template-columns: 40px 1fr 40px; gap: 12px; align-items: center; color: var(--sub); font-size: 12.5px; font-variant-numeric: tabular-nums; } .time span:last-child { text-align: right; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; cursor: pointer; background: linear-gradient(to right, var(--ink) var(--v, 0%), #ffffff2e var(--v, 0%)) center / 100% 4px no-repeat; border-radius: 2px; } input[type=range]:hover { background-image: linear-gradient(to right, var(--acc) var(--v, 0%), #ffffff2e var(--v, 0%)); } input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 13px; height: 13px; border-radius: 50%; background: var(--ink); } input[type=range]::-moz-range-thumb { width: 13px; height: 13px; border: 0; border-radius: 50%; background: var(--ink); }
+.end { display: flex; align-items: center; justify-content: flex-end; gap: 16px; color: var(--sub); position: relative; } .end > button:hover { color: var(--ink); } .end > input { width: 112px; }
+.pop { position: fixed; z-index: 20; background: #262126; border: 1px solid #ffffff1c; border-radius: 14px; padding: 8px; box-shadow: 0 18px 44px #000a; min-width: 210px; } .pop button { display: flex; gap: 11px; align-items: center; width: 100%; padding: 10px 12px; border-radius: 9px; font-weight: 550; text-align: left; } .pop button:hover { background: #ffffff14; } .eq { padding: 16px 18px; width: 250px; display: grid; gap: 12px; } .eq label { display: grid; gap: 4px; font-weight: 550; } .eq label span { display: flex; justify-content: space-between; } .eq p { font-size: 13px; color: var(--sub); }
+dialog { margin: auto; background: #211c21; color: var(--ink); border: 1px solid #ffffff1c; border-radius: 18px; padding: 26px; width: min(380px, 90vw); } dialog::backdrop { background: #000a; } dialog input { width: 100%; height: 46px; padding: 0 16px; border-radius: 11px; background: #ffffff12; margin: 18px 0; } dialog div { display: flex; justify-content: flex-end; gap: 16px; }
+.say { position: fixed; left: 50%; bottom: 116px; translate: -50% 0; background: var(--ink); color: #16110f; font-weight: 600; padding: 11px 20px; border-radius: 22px; z-index: 30; }
 
-        #loaderText { display: none; align-items: center; gap: 8px; color: #ffffff; font-weight: 600; font-size: 14px; opacity: 0.8; letter-spacing: 0.5px; animation: fadeIn 0.3s ease-in-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 0.8; transform: translateX(0); } }
-
-        .history-list { display: flex; flex-direction: column; gap: 10px; max-width: 600px; }
-        .history-item { background: rgba(255,255,255,0.03); padding: 15px 20px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: 0.2s; font-weight: 600; border: 1px solid rgba(255,255,255,0.02); }
-        .history-item:hover { background: rgba(255,255,255,0.08); transform: translateX(5px); border-color: #ffffff; color: #ffffff; }
-
-        .song-list { display: flex; flex-direction: column; gap: 5px; }
-        .song-item { display: flex; align-items: center; padding: 12px 20px; border-radius: var(--radius-sm); transition: var(--transition); cursor: pointer; border: 1px solid transparent; }
-        .song-item:hover { background: rgba(255,255,255,0.05); transform: scale(1.01); border-color: rgba(255,255,255,0.1); }
-        .song-item img { width: 52px; height: 52px; border-radius: 10px; margin-right: 20px; object-fit: cover; }
-        .song-info { flex: 1; overflow: hidden; }
-        .song-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-        .song-artist { color: var(--text-sub); font-size: 13px; }
-        
-        .item-actions { display: flex; gap: 15px; color: var(--text-sub); align-items: center; position: relative; }
-        .item-actions i { padding: 5px; transition: 0.2s; cursor: pointer; }
-        .item-actions i.fa-plus:hover { color: #ffffff; transform: scale(1.2); }
-        .item-actions i.fa-heart:hover { color: #ffffff; transform: scale(1.2); }
-        .item-actions i.fa-download:hover { color: #ffffff; transform: scale(1.2); }
-        .item-actions i.fa-check:hover { color: #ffffff; } 
-
-        .playlist-menu { position: fixed; background: #111; border: 1px solid #333; border-radius: 15px; padding: 10px; z-index: 1000; box-shadow: 0 10px 40px rgba(0,0,0,0.9); display: none; flex-direction: column; gap: 5px; min-width: 180px; }
-        .playlist-menu-item { padding: 10px 15px; border-radius: 10px; cursor: pointer; color: #ccc; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px; transition: 0.2s; }
-        .playlist-menu-item:hover { background: #ffffff; color: black; }
-
-        .lyrics-box { white-space: pre-wrap; text-align: center; font-size: 18px; line-height: 2; color: #ddd; max-width: 800px; margin: 0 auto; padding: 20px; font-weight: 600; }
-        .lyrics-subtitle { text-align: center; color: var(--text-sub); font-size: 14px; margin-bottom: 30px; font-weight: 600; }
-
-        .player-bar { position: fixed; bottom: 30px; left: 310px; right: 30px; background: rgba(10, 10, 10, 0.95); backdrop-filter: blur(30px); border-radius: 25px; padding: 15px 35px; display: flex; align-items: center; justify-content: space-between; border: 1px solid rgba(255,255,255,0.08); box-shadow: 0 20px 50px rgba(0,0,0,0.5); z-index: 500; transition: var(--transition); }
-        .p-meta { display: flex; align-items: center; gap: 18px; width: 30%; overflow: hidden; }
-        .p-meta img { width: 60px; height: 60px; border-radius: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.4); }
-        
-        .p-center { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-        .p-btns { display: flex; align-items: center; gap: 20px; }
-        .play-trigger { width: 50px; height: 50px; border-radius: 50%; background: white; color: black; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 20px; transition: var(--transition); }
-        .play-trigger:hover { transform: scale(1.1); }
-        
-        .visualizer { display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 24px; width: 40px; margin-left: 15px; opacity: 0; transition: opacity 0.3s; }
-        .visualizer.active { opacity: 1; }
-        .vis-bar { width: 5px; background: #ffffff; border-radius: 2px; height: 3px; transition: height 0.08s ease; }
-
-        .progress-container { width: 100%; max-width: 600px; display: flex; align-items: center; gap: 15px; font-size: 11px; color: var(--text-sub); font-weight: 600; }
-        .progress-rail { flex: 1; height: 5px; background: #2a2a2a; border-radius: 10px; cursor: pointer; position: relative; overflow: hidden; }
-        .progress-track { height: 100%; background: white; width: 0%; transition: 0.1s linear; pointer-events: none; }
-
-        .p-right { width: 30%; display: flex; justify-content: flex-end; align-items: center; gap: 15px; color: var(--text-sub); font-size: 18px; }
-
-        .vol-wrapper { display: flex; align-items: center; gap: 10px; position: relative; }
-        .vol-wrapper i { font-size: 16px; color: #a7a7a7; transition: 0.2s; cursor: pointer; width: 22px; text-align: center; }
-        .vol-wrapper i:hover { color: #ffffff; }
-
-        #volSlider { -webkit-appearance: none; width: 80px; height: 5px; border-radius: 10px; background: linear-gradient(to right, white 100%, #2a2a2a 100%); cursor: pointer; border: none; outline: none; }
-        #volSlider::-webkit-slider-thumb { -webkit-appearance: none; height: 12px; width: 12px; border-radius: 50%; background: white; cursor: pointer; border: none; }
-        
-        .action-group { display: flex; gap: 18px; padding-right: 20px; border-right: 1px solid rgba(255,255,255,0.1); align-items: center; }
-        .action-group i { font-size: 16px; cursor: pointer; color: #777; transition: 0.2s; }
-        .action-group i:hover { color: white; transform: scale(1.1); }
-        .action-group i.fa-check { color: #ffffff !important; }
-        
-        .refresh-btn { font-size:20px; cursor:pointer; color:#777; transition:0.3s; }
-        .refresh-btn:hover { color:#ffffff; transform:rotate(180deg); }
-
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.7); backdrop-filter: blur(8px); z-index: 10000; display: none; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s ease; }
-        .modal-overlay.active { display: flex; opacity: 1; }
-        .modal-content { background: #111; border-radius: 20px; padding: 30px; width: 350px; border: 1px solid rgba(255,255,255,0.05); box-shadow: 0 20px 50px rgba(0,0,0,0.8); transform: scale(0.9); transition: transform 0.3s ease; }
-        .modal-overlay.active .modal-content { transform: scale(1); }
-        .modal-title { font-size: 20px; font-weight: 800; margin-bottom: 20px; color: white; }
-        .modal-input { width: 100%; background: #050505; border: 1px solid #333; color: white; padding: 14px 20px; border-radius: 12px; font-size: 14px; margin-bottom: 25px; outline: none; transition: 0.2s; font-family: 'Plus Jakarta Sans', sans-serif; }
-        .modal-input:focus { border-color: #555; background: #1a1a1a; box-shadow: 0 0 10px rgba(255,255,255,0.05); }
-        .modal-actions { display: flex; justify-content: flex-end; gap: 12px; }
-        .btn-modal { padding: 10px 20px; border-radius: 10px; font-weight: 600; cursor: pointer; border: none; font-size: 13px; font-family: 'Plus Jakarta Sans', sans-serif; transition: 0.2s; }
-        .btn-cancel { background: transparent; color: var(--text-sub); }
-        .btn-cancel:hover { color: white; background: rgba(255,255,255,0.05); }
-        .btn-create { background: white; color: black; }
-        .btn-create:hover { background: #e0e0e0; transform: translateY(-2px); }
-
-        .eq-menu { position: absolute; bottom: 40px; right: 0; background: #111; border: 1px solid #333; border-radius: 15px; padding: 20px 20px 15px 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.9); display: none; flex-direction: column; gap: 15px; width: 220px; z-index: 1000; }
-        .eq-menu label { font-size: 12px; font-weight: 600; color: #ccc; display: flex; justify-content: space-between; }
-        .eq-slider { -webkit-appearance: none; width: 100%; height: 4px; border-radius: 5px; background: #333; outline: none; }
-        .eq-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #ffffff; cursor: pointer; }
-        .eq-note { font-size: 10px; color: #666; text-align: center; margin-top: 5px; line-height: 1.3; font-weight: 400; }
-
-        /* MOBİL RESPONSIVE (APK GÖRÜNÜMÜ) */
-        @media screen and (max-width: 768px) {
-            .layout { display: flex; flex-direction: column; padding: 15px; margin-bottom: 80px; gap: 20px; }
-            
-            /* Sol menüyü Spotify gibi Alt Bara çevirdik */
-            .sidebar { 
-                position: fixed; bottom: 0; left: 0; right: 0; height: 70px; 
-                flex-direction: row; justify-content: space-around; align-items: center;
-                border-radius: 0; border: none; border-top: 1px solid #1a1a1a;
-                padding: 0 10px; z-index: 1000; background: #050505;
-            }
-            .logo, .nav-head, #customPlaylistsContainer, #miniToggleBtn { display: none !important; }
-            .nav-item { flex-direction: column; gap: 5px; padding: 10px 5px; font-size: 11px; min-width: 60px; justify-content: center; border-radius: 10px; }
-            .nav-item i { width: auto; font-size: 18px; margin: 0; }
-            
-            .content { border-radius: 20px; padding: 20px; margin-bottom: 0; }
-            .search-box { width: 100%; }
-            .search-box:focus-within { width: 100%; }
-            
-            /* Mobil Player Bar */
-            .player-bar { 
-                left: 10px; right: 10px; bottom: 80px; padding: 10px 15px; 
-                border-radius: 20px; background: rgba(20,20,20,0.98); flex-wrap: wrap; justify-content: center;
-            }
-            .p-meta { width: 100%; margin-bottom: 10px; justify-content: center;}
-            .p-meta img { width: 45px; height: 45px; }
-            .p-center { width: 100%; }
-            .p-btns { gap: 15px; }
-            .play-trigger { width: 40px; height: 40px; font-size: 16px; }
-            
-            .p-right, .action-group, .progress-container, .visualizer { display: none !important; }
-        }
-    </style>
+@media (max-width: 1180px) { .app { grid-template-columns: 210px minmax(0, 1fr); } .deck { display: none; } .deck.show { display: flex; position: fixed; z-index: 10; inset: 0 0 96px auto; width: min(420px, 100vw); } .bar { grid-template-columns: 190px minmax(0, 1fr) 210px; } }
+@media (max-width: 760px) { .app { grid-template: minmax(0, 1fr) auto 62px / minmax(0, 1fr); } .main { grid-row: 1; padding: 18px 18px 26px; } .side { grid-row: 3; flex-direction: row; justify-content: space-around; padding: 6px 8px; overflow: visible; border-top: 1px solid var(--line); } .brand, .side h3, #lists { display: none; } .nav { flex-direction: column; gap: 3px; font-size: 12px; padding: 6px 4px; width: 74px; text-align: center; } .nav.on { background: none; }
+  .bar { grid-row: 2; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; padding: 9px 14px 0; border: 0; background: #211c21; } .mini { cursor: pointer; } .mini img { width: 44px; height: 44px; } .mid { display: contents; } .keys { gap: 14px; } .keys .pp { width: 42px; height: 42px; } .time { grid-column: 1 / -1; max-width: none; grid-template-columns: 1fr; } .time span { display: none; } .end { display: none; }
+  .head { margin: 24px 0 14px; } .head h1 { font-size: 26px; } .big { grid-template-columns: 112px 1fr; gap: 16px; padding: 14px; align-items: center; } .big img { width: 112px; height: 112px; } .big h2 { font-size: 23px; } .big p { margin: 3px 0 11px; font-size: 15px; } .big .round { display: none; } .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 14px; } .tile .over { opacity: 1; transform: none; } .row { padding: 8px 0; } .deck.show { inset: 0 0 132px; width: auto; padding: 60px 26px 0; } .deck .disc { width: min(78vw, 42vh); margin: 0 auto; } .say { bottom: 150px; } }
+.shut { display: none; } @media (max-width: 1180px) { .shut { display: grid; position: absolute; right: 16px; top: 14px; z-index: 2; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+</style>
 </head>
 <body>
-    <div class="modal-overlay" id="playlistModal">
-        <div class="modal-content">
-            <div class="modal-title">Yeni Çalma Listesi</div>
-            <input type="text" class="modal-input" id="playlistNameInput" placeholder="Örn: Çalışırken, Yol Şarkıları..." onkeyup="if(event.key==='Enter') submitPlaylist()">
-            <div class="modal-actions">
-                <button class="btn-modal btn-cancel" onclick="closePlaylistModal()">İptal</button>
-                <button class="btn-modal btn-create" onclick="submitPlaylist()">Oluştur</button>
-            </div>
-        </div>
-    </div>
+<svg hidden><defs>
+<g id="i-home"><path d="M4 11.500 12 5l8 6.500V20h-5.500v-5h-5v5H4Z"/></g><g id="i-find"><circle cx="11" cy="11" r="6.500"/><path d="m20 20-4.300-4.300"/></g><g id="i-heart"><path d="M12 20S4 15 4 9.300A4.300 4.300 0 0 1 12 7a4.300 4.300 0 0 1 8 2.300C20 15 12 20 12 20Z"/></g><g id="i-down"><path d="M12 4v11m0 0 4.500-4.500M12 15l-4.500-4.500M5 20h14"/></g><g id="i-check"><path d="m5 12.500 4.500 4.500L19 7.500"/></g><g id="i-plus"><path d="M12 5v14M5 12h14"/></g><g id="i-list"><path d="M4 7h11M4 12h11M4 17h7M18.500 10v8"/><circle cx="16.500" cy="18" r="2"/></g><g id="i-play"><path d="M8 5.200v13.600L19 12Z" fill="currentColor"/></g><g id="i-pause"><path d="M8.500 5.500v13M15.500 5.500v13" stroke-width="3.600"/></g><g id="i-next"><path d="m6 6 9 6-9 6Z" fill="currentColor"/><path d="M18.500 6v12"/></g><g id="i-prev"><path d="m18 6-9 6 9 6Z" fill="currentColor"/><path d="M5.500 6v12"/></g><g id="i-vol"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z"/><path d="M15.500 9a4.500 4.500 0 0 1 0 6M18.300 6.500a8 8 0 0 1 0 11"/></g><g id="i-mute"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z"/><path d="m16 9.500 5 5m0-5-5 5"/></g><g id="i-eq"><path d="M6 4v8m0 4v4M12 4v3m0 4v9M18 4v9m0 4v3M3.500 14h5M9.500 9h5M15.500 15h5"/></g><g id="i-new"><path d="M19.500 12a7.500 7.500 0 1 1-2.200-5.300L19.500 9M19.500 4.500V9H15"/></g><g id="i-clock"><circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/></g><g id="i-wait"><path d="M12 4a8 8 0 1 0 8 8"/></g><g id="i-x"><path d="m6 6 12 12M18 6 6 18"/></g><g id="i-words"><path d="M5 6h14M5 11h9M5 16h12"/></g>
+</defs></svg>
+<div class="app" id="app">
+  <nav class="side" aria-label="Menü">
+    <div class="brand"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="16" fill="#ff5a4c"/><path fill="#17110f" d="M9.500 8.500H14v15H9.500ZM15.300 16l5-7.500h5L20.200 16l5.100 7.500h-5Z"/></svg>K Music</div>
+    <button class="nav on" data-view="home"><svg viewBox="0 0 24 24"><use href="#i-home"/></svg><span>Keşfet</span></button>
+    <button class="nav" data-view="search"><svg viewBox="0 0 24 24"><use href="#i-find"/></svg><span>Ara</span></button>
+    <button class="nav" data-view="favs"><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg><span>Favoriler</span></button>
+    <button class="nav" data-view="downloads"><svg viewBox="0 0 24 24"><use href="#i-down"/></svg><span>İndirilenler</span></button>
+    <h3>Çalma listeleri <button id="newList" aria-label="Yeni çalma listesi"><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg></button></h3>
+    <div id="lists"></div>
+  </nav>
+  <main class="main" id="main">
+    <form class="find" id="find" role="search"><svg viewBox="0 0 24 24"><use id="findIcon" href="#i-find"/></svg><input id="q" type="search" placeholder="Şarkı ya da sanatçı ara" aria-label="Şarkı ya da sanatçı ara" autocomplete="off" enterkeyhint="search"></form>
+    <div id="view"></div>
+  </main>
+  <aside class="deck" id="deck" aria-label="Çalan şarkı">
+    <button class="round shut" id="shut" aria-label="Kapat"><svg viewBox="0 0 24 24"><use href="#i-x"/></svg></button>
+    <div class="disc"><div class="vinyl"><i></i><img id="label" alt="" hidden></div><svg class="arm" viewBox="0 0 100 180" aria-hidden="true"><circle cx="82" cy="22" r="15" fill="#e8e2df"/><circle cx="82" cy="22" r="7" fill="#a89fa3"/><path d="M82 22 74 112 46 150" fill="none" stroke="#f6f1ee" stroke-width="5" stroke-linejoin="round"/><path d="m50 141 9 8-15 18-11-9Z" fill="#17110f" stroke="#f6f1ee" stroke-width="2"/></svg></div>
+    <div class="who"><div><h2 id="title">Bir şarkı seç</h2><p id="artist">Çalan şarkı burada döner</p></div><button class="round" id="fav" aria-label="Favorilere ekle" hidden><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg></button></div>
+    <div class="tabs"><button class="on" data-pane="next">Sıradaki</button><button data-pane="words">Sözler</button></div>
+    <div class="pane" id="pane"></div>
+  </aside>
+  <footer class="bar">
+    <div class="mini" id="mini"><img id="thumb" alt="" hidden><div><b id="title2">Çalan bir şey yok</b><small id="artist2"></small></div></div>
+    <div class="mid"><div class="keys"><button id="prev" aria-label="Önceki"><svg viewBox="0 0 24 24"><use href="#i-prev"/></svg></button><button class="pp" id="pp" aria-label="Çal"><svg viewBox="0 0 24 24"><use id="ppIcon" href="#i-play"/></svg></button><button id="next" aria-label="Sonraki"><svg viewBox="0 0 24 24"><use href="#i-next"/></svg></button></div>
+      <div class="time"><span id="now">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Şarkıda ilerle"><span id="len">0:00</span></div></div>
+    <div class="end"><button id="dl" aria-label="İndir" hidden><svg viewBox="0 0 24 24"><use href="#i-down"/></svg></button><button id="add" aria-label="Listeye ekle" hidden><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg></button><button id="eq" aria-label="Ekolayzer"><svg viewBox="0 0 24 24"><use href="#i-eq"/></svg></button><button id="mute" aria-label="Sesi kapat"><svg viewBox="0 0 24 24"><use id="volIcon" href="#i-vol"/></svg></button><input type="range" id="vol" min="0" max="100" value="100" aria-label="Ses"></div>
+  </footer>
+</div>
+<div class="pop" id="menu" hidden></div>
+<div class="pop eq" id="eqBox" hidden><label><span>Bas <b id="bassV">0</b></span><input type="range" id="bass" min="-12" max="12" value="0"></label><label><span>Tiz <b id="trebV">0</b></span><input type="range" id="treb" min="-12" max="12" value="0"></label><p>Yalnızca indirilen şarkılarda etkilidir.</p></div>
+<dialog id="ask"><form method="dialog"><h2>Yeni çalma listesi</h2><input id="name" maxlength="40" placeholder="Örneğin: Yol şarkıları" aria-label="Liste adı"><div><button type="button" class="text" id="no">Vazgeç</button><button class="go">Oluştur</button></div></form></dialog>
+<div class="say" id="say" role="status" hidden></div>
+<script>
+'use strict';
+const $ = id => document.getElementById(id), read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } }, write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+/* everything that comes from outside is put in as text, never as HTML */
+const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) { if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (v !== null && v !== undefined) e.setAttribute(k, v); } e.append(...kids.filter(k => k !== null && k !== undefined)); return e; };
+const icon = n => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), u = document.createElementNS('http://www.w3.org/2000/svg', 'use'); s.setAttribute('viewBox', '0 0 24 24'); u.setAttribute('href', '#i-' + n); s.append(u); return s; }, use = (id, n) => $(id).setAttribute('href', '#i-' + n);
+const picture = (t, o = {}) => el('img', { src: /^(https?:|data:image|\/)/.test(t.thumbnail || '') ? t.thumbnail : null, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', ...o });
 
-    <div id="plMenu" class="playlist-menu"></div>
+let library = read('k_library_v2', {}); library.favs ||= []; library.downloads ||= []; let past = read('k_search_history', []);
+let view = 'home', listName = '', home = [], homeWhy = '', found = [], foundFor = '', queue = [], at = -1, playing = null, pane = 'next', turn = 0;
+const id = t => t.original_url || t.url, same = (a, b) => a && b && id(a) === id(b), has = (list, t) => list.some(x => same(x, t)), save = () => write('k_library_v2', library), names = () => Object.keys(library).filter(k => k !== 'favs' && k !== 'downloads');
+let sayT; const say = s => { $('say').textContent = s; $('say').hidden = false; clearTimeout(sayT); sayT = setTimeout(() => $('say').hidden = true, 2600); };
 
-    <div class="layout">
-        <aside class="sidebar">
-            <div class="nav-item active" onclick="showView('home')"><i class="fas fa-rocket left-icon"></i> <div>Keşfet</div></div>
-            <div class="nav-item" onclick="showView('searchTab')"><i class="fas fa-search left-icon"></i> <div>Ara</div></div>
-            <div class="nav-item" onclick="showView('favs')"><i class="fas fa-heart left-icon"></i> <div>Favoriler</div></div>
-            <div class="nav-item" onclick="showView('downloads')"><i class="fas fa-download left-icon"></i> <div>İndirilenler</div></div>
-            
-            <div class="nav-head">ÇALMA LİSTELERİ <i class="fas fa-plus" onclick="openPlaylistModal()"></i></div>
-            <div id="customPlaylistsContainer"></div>
-        </aside>
+/* ---------- sound: two players for online songs, so one can fade into the next, and one with the equaliser for downloaded songs ---------- */
+const A = new Audio(), B = new Audio(), L = new Audio(); let cur = A, volume = 1, muted = false, chain = null; const HUES = ['#7a5cff', '#1f9d8a', '#e0793a', '#c9446e', '#3f7fd6', '#a08a2f'];
+const equalise = () => { if (chain) { chain.bass.gain.value = +$('bass').value; chain.treb.gain.value = +$('treb').value; } };
+const wire = () => { if (chain) return; try { const c = new AudioContext(), s = c.createMediaElementSource(L), bass = c.createBiquadFilter(), treb = c.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 180; treb.type = 'highshelf'; treb.frequency.value = 3800; s.connect(bass).connect(treb).connect(c.destination); chain = { c, bass, treb }; equalise(); } catch (e) { console.warn(e); } };
+const clock = s => { if (!isFinite(s)) return '0:00'; return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }, fillBar = (e, v) => e.style.setProperty('--v', v + '%');
+const state = () => { const on = !!playing && !cur.paused; $('app').classList.toggle('playing', on); use('ppIcon', on ? 'pause' : 'play'); $('pp').setAttribute('aria-label', on ? 'Duraklat' : 'Çal'); };
+for (const p of [A, B, L]) { p.addEventListener('timeupdate', () => { if (p !== cur || !p.duration || dragging) return; $('seek').value = p.currentTime / p.duration * 1000; fillBar($('seek'), p.currentTime / p.duration * 100); $('now').textContent = clock(p.currentTime); $('len').textContent = clock(p.duration); }); p.addEventListener('ended', () => p === cur && step(1)); p.addEventListener('play', state); p.addEventListener('pause', state); }
+let dragging = false;
+async function play(i, list = queue) {
+  const t = list[i]; if (!t) return; queue = list.slice(); at = i; playing = t; const me = ++turn; paint(); $('app').classList.add('busy'); use('ppIcon', 'wait'); let d = {};
+  try { d = await (await fetch('/api/play', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(t) })).json(); } catch { }
+  if (me !== turn) return; $('app').classList.remove('busy'); if (!d.success) { state(); return say('Bu şarkı şu an çalınamıyor'); }
+  const next = t.url === 'local' ? L : cur === A ? B : A, old = cur; if (next === L) { wire(); chain?.c.resume(); } next.src = d.stream_url; next.volume = muted ? 0 : volume; cur = next;
+  if (old !== next && !old.paused) { const f = setInterval(() => { if (old === cur) return clearInterval(f); if (old.volume > .1) old.volume = Math.max(0, old.volume - .1); else { clearInterval(f); old.pause(); } }, 50); }
+  try { await next.play(); } catch (e) { if (e.name !== 'AbortError') say('Çalmak için oynat düğmesine bas'); } state();
+}
+const toggle = () => { if (!playing) { const l = view === 'home' ? home : current(); if (l.length) play(0, l); return; } cur.paused ? cur.play().catch(() => { }) : cur.pause(); }, step = d => { if (!queue.length) return; if (d < 0 && cur.currentTime > 3) { cur.currentTime = 0; return; } play((at + d + queue.length) % queue.length); };
+const loud = v => { volume = v; muted = v === 0; cur.volume = v; $('vol').value = v * 100; fillBar($('vol'), v * 100); use('volIcon', muted ? 'mute' : 'vol'); };
 
-        <main class="content">
-            <div class="search-container">
-                <div class="search-box">
-                    <i class="fas fa-search" id="sIcon" style="color:#555"></i>
-                    <input type="text" id="sInp" placeholder="Sınırsız müzik ara..." onkeyup="if(event.key==='Enter') { startSearch(this.value); this.blur(); }">
-                </div>
-                <div id="loaderText">Aranıyor...</div>
-            </div>
+/* the colour of the cover paints the room */
+const tint = src => new Promise(r => { const i = new Image(); i.crossOrigin = 'anonymous'; i.referrerPolicy = 'no-referrer'; i.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d'); x.drawImage(i, 0, 0, 24, 24); const p = x.getImageData(0, 0, 24, 24).data; let best = null, top = -1; for (let k = 0; k < p.length; k += 4) { const m = Math.max(p[k], p[k + 1], p[k + 2]), n = Math.min(p[k], p[k + 1], p[k + 2]), s = (m - n) * (m > 70 ? 1 : .3); if (s > top) { top = s; best = [p[k], p[k + 1], p[k + 2]]; } } const k = 205 / Math.max(...best, 1); r(top < 24 ? null : `rgb(${best.map(v => Math.min(255, Math.round(v * Math.max(1, k)))).join()})`); } catch { r(null); } }; i.onerror = () => r(null); i.src = src; });
 
-            <div id="view-home">
-                <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:30px">
-                    <div>
-                        <h2 style="font-size:32px;">Sizin İçin</h2>
-                        <div id="discoverSubtitle" style="color:var(--text-sub); font-size:14px; font-weight:600; margin-top:5px;">Özel miksiniz hazırlanıyor...</div>
-                    </div>
-                    <i class="fas fa-sync-alt refresh-btn" onclick="loadDiscover()" title="Tazele"></i>
-                </div>
-                <div class="song-list" id="homeList"></div>
-            </div>
+/* ---------- pictures of the state ---------- */
+const actions = t => { const got = has(library.downloads, t), fav = has(library.favs, t); return [el('button', { class: got ? 'done' : '', 'aria-label': got ? 'İndirileni sil' : 'İndir', onclick: e => { e.stopPropagation(); fetchSong(t, e.currentTarget); } }, icon(got ? 'check' : 'down')), el('button', { 'aria-label': 'Listeye ekle', onclick: e => { e.stopPropagation(); choose(t, e.currentTarget); } }, icon('plus')), el('button', { class: fav ? 'on-fav' : '', 'aria-label': fav ? 'Favorilerden çıkar' : 'Favorilere ekle', onclick: e => { e.stopPropagation(); like(t); } }, icon('heart'))]; };
+const row = (t, i, list, small) => el('div', { class: 'row' + (same(t, playing) ? ' now' : ''), tabindex: 0, onclick: () => play(i, list), onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) play(i, list); } }, picture(t), el('div', {}, el('b', {}, t.title), el('small', {}, t.artist)), small ? null : el('div', { class: 'tools' }, ...actions(t)));
+const tile = (t, i, list) => el('div', { class: 'tile' + (same(t, playing) ? ' now' : ''), onclick: () => play(i, list) }, el('div', { class: 'art' }, picture(t), el('div', { class: 'over' }, el('button', { class: has(library.favs, t) ? 'on-fav' : '', 'aria-label': 'Favori', onclick: e => { e.stopPropagation(); like(t); } }, icon('heart')), el('button', { class: 'play', 'aria-label': t.title + ' çal', onclick: e => { e.stopPropagation(); play(i, list); } }, icon('play')))), el('b', {}, t.title), el('small', {}, t.artist));
+const head = (h, p, ...more) => el('div', { class: 'head' }, el('div', {}, el('h1', {}, h), p ? el('p', {}, p) : null), ...more), current = () => view === 'favs' ? library.favs : view === 'downloads' ? library.downloads : view === 'list' ? library[listName] || [] : found;
+function paint() {
+  const v = $('view'), out = []; for (const b of document.querySelectorAll('.nav')) b.classList.toggle('on', b.dataset.view === view && (view !== 'list' || b.dataset.name === listName));
+  if (view === 'home') {
+    out.push(head('Senin için', homeWhy, el('button', { class: 'round', 'aria-label': 'Yenile', onclick: discover }, icon('new')))); if (!home.length) out.push(el('p', { class: 'empty' }, homeWhy === null ? 'Şarkılar getirilemedi. İnternet bağlantını kontrol et.' : 'Şarkılar hazırlanıyor…'));
+    else { const t = home[0], big = el('section', { class: 'big' }, picture(t, { loading: 'eager' }), el('div', {}, el('h2', {}, t.title), el('p', {}, t.artist), el('div', { class: 'acts' }, el('button', { class: 'go', onclick: () => play(0, home) }, icon('play'), 'Çal'), el('button', { class: 'round' + (has(library.favs, t) ? ' on-fav' : ''), 'aria-label': 'Favori', onclick: () => like(t) }, icon('heart')), el('button', { class: 'round', 'aria-label': 'Listeye ekle', onclick: e => { e.stopPropagation(); choose(t, e.currentTarget); } }, icon('plus'))))); if (t.tint) big.style.setProperty('--mine', t.tint); else if (t.tint === undefined) { t.tint = null; tint(t.thumbnail).then(c => { t.tint = c; if (c) big.style.setProperty('--mine', c); }); } out.push(big, head('Bugünün seçkisi'), el('div', { class: 'grid' }, ...home.slice(1).map((t, i) => tile(t, i + 1, home)))); }
+  } else if (view === 'search') {
+    if (foundFor) out.push(head(foundFor, found.length ? found.length + ' sonuç' : ''), found.length ? el('div', { class: 'list' }, ...found.map((t, i) => row(t, i, found))) : el('p', { class: 'empty' }, 'Sonuç yok. Başka bir ad dene.'));
+    else out.push(head('Son aramalar', '', past.length ? el('button', { class: 'text', onclick: () => { past = []; write('k_search_history', past); paint(); } }, 'Temizle') : null), past.length ? el('div', { class: 'past' }, ...past.map(q => el('button', { onclick: () => { $('q').value = q; search(q); } }, icon('clock'), q))) : el('p', { class: 'empty' }, 'Aradıkların burada durur.'));
+  } else { const l = current(), n = { favs: ['Favoriler', 'Kalbe bastığın şarkılar burada toplanır.'], downloads: ['İndirilenler', 'İndirdiğin şarkılar internetsiz de çalar.'] }[view] || [listName, 'Bu liste boş. Bir şarkıdaki artıya basıp ekleyebilirsin.']; out.push(head(n[0], l.length ? l.length + ' şarkı' : '', view === 'list' ? el('button', { class: 'text', onclick: () => { if (confirm('“' + listName + '” listesi silinsin mi?')) { delete library[listName]; save(); go('home'); } } }, 'Listeyi sil') : null), l.length ? el('div', { class: 'list' }, ...l.map((t, i) => row(t, i, l))) : el('p', { class: 'empty' }, n[1])); }
+  v.replaceChildren(...out);
+  $('lists').replaceChildren(...names().map((n, i) => { const m = el('span', { class: 'pl' }, icon('list')); m.style.setProperty('--c', HUES[i % HUES.length]); return el('button', { class: 'nav' + (view === 'list' && n === listName ? ' on' : ''), 'data-view': 'list', 'data-name': n, onclick: () => go('list', n) }, m, el('span', {}, n)); }));
+  const t = playing; for (const i of ['fav', 'dl', 'add', 'label', 'thumb']) $(i).hidden = !t; if (t) { $('title').textContent = $('title2').textContent = t.title; $('artist').textContent = $('artist2').textContent = t.artist; if ($('thumb').getAttribute('src') !== t.thumbnail) { $('thumb').src = $('label').src = t.thumbnail; tint(t.thumbnail).then(c => playing === t && document.documentElement.style.setProperty('--acc', c || '#ff5a4c')); if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: t.title, artist: t.artist, artwork: [{ src: t.thumbnail }] }); } $('fav').classList.toggle('on-fav', has(library.favs, t)); $('dl').classList.toggle('done', has(library.downloads, t)); $('dl').replaceChildren(icon(has(library.downloads, t) ? 'check' : 'down')); document.title = t.title + ' · K Music'; }
+  side();
+}
+let wordsFor = null;
+async function side() {
+  for (const b of document.querySelectorAll('[data-pane]')) b.classList.toggle('on', b.dataset.pane === pane); const p = $('pane');
+  if (pane === 'next') { const l = queue.length ? Array.from({ length: Math.min(8, queue.length - 1) }, (_, k) => (at + 1 + k) % queue.length) : []; p.replaceChildren(...(l.length ? l.map(i => row(queue[i], i, queue, true)) : [el('p', { class: 'empty' }, 'Sırada şarkı yok.')])); return; }
+  if (!playing) return p.replaceChildren(el('p', { class: 'empty' }, 'Önce bir şarkı çal.')); if (wordsFor === playing) return; const t = wordsFor = playing; p.replaceChildren(el('p', { class: 'empty' }, 'Sözler aranıyor…')); let d = {}; try { d = await (await fetch(`/api/lyrics?artist=${encodeURIComponent(t.artist)}&title=${encodeURIComponent(t.title)}`)).json(); } catch { } if (pane === 'words' && wordsFor === t) p.replaceChildren(el('div', { class: 'words' }, d.lyrics || 'Sözler bulunamadı.'));
+}
+const go = (v, n = '') => { view = v; listName = n; if (v === 'search') foundFor = ''; paint(); $('main').scrollTop = 0; if (v === 'search') $('q').focus(); };
 
-            <div id="view-search-history" style="display:none">
-                <div style="display:flex; justify-content:space-between; margin-bottom:30px">
-                    <h2 style="font-size:32px;">Son Aramalar</h2>
-                    <div style="cursor:pointer; color:#ffffff" onclick="clearSearchHistory()">Temizle</div>
-                </div>
-                <div class="history-list" id="historyList"></div>
-            </div>
-
-            <div id="view-search" style="display:none">
-                <h2 id="searchTitle" style="margin-bottom:30px">Sonuçlar</h2>
-                <div class="song-list" id="searchList"></div>
-            </div>
-
-            <div id="view-lyrics" style="display:none">
-                <h2 id="lyricsTitle" style="text-align:center; margin-bottom: 5px;">Sözler</h2>
-                <div class="lyrics-subtitle" id="lyricsSubtitle"></div>
-                <div class="lyrics-box" id="lyricsText">Yükleniyor...</div>
-            </div>
-        </main>
-
-        <footer class="player-bar">
-            <div class="p-meta">
-                <img id="pImg" src="" style="display:none">
-                <div>
-                    <div id="pTitle" style="font-weight:800; font-size:15px; white-space:nowrap; overflow:hidden">Parça Seçilmedi</div>
-                    <div id="pArtist" style="color:var(--text-sub); font-size:12px">K Music Engine</div>
-                </div>
-            </div>
-            <div class="p-center">
-                <div class="p-btns">
-                    <div class="action-group">
-                        <i class="fas fa-plus" onclick="openPlaylistMenu(event, -1)" title="Listeye Ekle"></i>
-                        <i class="fas fa-download" id="playerDlBtn" onclick="downloadTrack(event, -1)" title="İndir"></i>
-                        <i class="fas fa-align-left" onclick="fetchLyrics()" title="Şarkı Sözleri"></i>
-                    </div>
-                    <i class="fas fa-backward-step" onclick="playPrev()" style="font-size:18px; cursor:pointer; color:#777; transition:0.2s;"></i>
-                    <button class="play-trigger" id="mainPlayBtn" onclick="togglePlay()"><i id="pIcon" class="fas fa-play"></i></button>
-                    <i class="fas fa-forward-step" onclick="playNext()" style="font-size:18px; cursor:pointer; color:#777; transition:0.2s;"></i>
-                    <div class="visualizer" id="visBox"><div class="vis-bar"></div><div class="vis-bar"></div><div class="vis-bar"></div><div class="vis-bar"></div><div class="vis-bar"></div></div>
-                </div>
-                <div class="progress-container">
-                    <span id="curTime">0:00</span>
-                    <div class="progress-rail" onclick="seekTrack(event)"><div class="progress-track" id="trackFill"></div></div>
-                    <span id="durTime">0:00</span>
-                </div>
-            </div>
-            <div class="p-right">
-                <div class="vol-wrapper">
-                    <i class="fas fa-sliders-h" id="eqBtn" onclick="toggleEqMenu()" title="Ekolayzer"></i>
-                    <div class="eq-menu" id="eqMenu">
-                        <label>Bas <span id="bassVal">0</span></label>
-                        <input type="range" class="eq-slider" id="bassSlider" min="-15" max="15" value="0" oninput="updateEq()">
-                        <label>Tiz <span id="trebleVal">0</span></label>
-                        <input type="range" class="eq-slider" id="trebleSlider" min="-15" max="15" value="0" oninput="updateEq()">
-                        <div class="eq-note">* Sadece indirilen müziklerde etkilidir.</div>
-                    </div>
-                    <i class="fas fa-volume-up" id="muteBtn" onclick="toggleMute()" style="margin-left:10px"></i>
-                    <input type="range" id="volSlider" min="0" max="100" value="100" oninput="changeVol(this.value)">
-                </div>
-            </div>
-        </footer>
-    </div>
-
-    <script>
-        let playerA = new Audio(); let playerB = new Audio();
-        let currentPlayer = playerA; let globalVolume = 1.0;
-        
-        let currentList = []; let homeTracks = []; let nowPlaying = null;
-        let activeTrackIndex = -1; let visInterval = null; 
-        
-        let library = JSON.parse(localStorage.getItem('k_library_v2')) || { 'favs': [], 'downloads': [] };
-        if(!library['downloads']) library['downloads'] = [];
-        
-        let searchHistory = JSON.parse(localStorage.getItem('k_search_history')) || [];
-        let isMuted = false; let preMuteVolume = 1.0;
-
-        if ('mediaSession' in navigator) {
-            navigator.mediaSession.setActionHandler('play', togglePlay);
-            navigator.mediaSession.setActionHandler('pause', togglePlay);
-            navigator.mediaSession.setActionHandler('previoustrack', playPrev);
-            navigator.mediaSession.setActionHandler('nexttrack', playNext);
-        }
-
-        window.addEventListener('keydown', (e) => {
-            if(document.activeElement && document.activeElement.tagName === 'INPUT') return; 
-            if(e.code === 'Space' || e.key === ' ') { e.preventDefault(); togglePlay(); }
-            else if (e.key === 'MediaPlayPause') togglePlay();
-            else if (e.key === 'MediaTrackNext' || e.code === 'ArrowRight') playNext();
-            else if (e.key === 'MediaTrackPrevious' || e.code === 'ArrowLeft') playPrev();
-        });
-
-        document.addEventListener('click', (e) => {
-            let eqM = document.getElementById('eqMenu');
-            let eqB = document.getElementById('eqBtn');
-            if(eqM && eqM.style.display === 'flex' && !eqM.contains(e.target) && e.target !== eqB) {
-                eqM.style.display = 'none';
-            }
-        });
-
-        function setupPlayer(p) {
-            p.addEventListener('timeupdate', () => {
-                if(p === currentPlayer && p.duration) {
-                    document.getElementById('trackFill').style.width = (p.currentTime / p.duration * 100) + '%';
-                    document.getElementById('curTime').innerText = formatTime(p.currentTime);
-                    document.getElementById('durTime').innerText = formatTime(p.duration);
-                }
-            });
-            p.addEventListener('ended', () => { if(p === currentPlayer) playNext(); });
-        }
-        setupPlayer(playerA); setupPlayer(playerB);
-
-        window.onload = () => { renderSidebarPlaylists(); setTimeout(loadDiscover, 300); };
-
-        function toggleEqMenu() {
-            let m = document.getElementById('eqMenu');
-            m.style.display = m.style.display === 'flex' ? 'none' : 'flex';
-        }
-        
-        function updateEq() {
-            let b = document.getElementById('bassSlider').value;
-            let t = document.getElementById('trebleSlider').value;
-            document.getElementById('bassVal').innerText = b;
-            document.getElementById('trebleVal').innerText = t;
-        }
-
-        function isDownloaded(track) {
-            if(!track || !library['downloads']) return false;
-            let targetUrl = track.original_url || track.url;
-            return library['downloads'].some(d => (d.original_url || d.url) === targetUrl);
-        }
-
-        async function downloadTrack(event, i) {
-            event.stopPropagation();
-            let track = (i === -1) ? nowPlaying : currentList[i];
-            if(!track || track.url === 'local_pc') return; 
-            
-            let isPlayer = (i === -1); let icon = event.target;
-            
-            if(isDownloaded(track)) {
-                let targetUrl = track.original_url || track.url;
-                library['downloads'] = library['downloads'].filter(d => (d.original_url || d.url) !== targetUrl);
-                localStorage.setItem('k_library_v2', JSON.stringify(library));
-                icon.className = 'fas fa-download'; icon.style.color = isPlayer ? '#777' : 'var(--text-sub)';
-                if(document.getElementById('searchTitle').innerText === "İndirilenler") showView('downloads');
-                return;
-            }
-
-            let oldClass = icon.className; icon.className = 'fas fa-spinner fa-spin'; icon.style.color = '#ffffff';
-            try {
-                let res = await fetch('/api/download_track', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(track) });
-                let data = await res.json();
-                if(data.success) {
-                    icon.className = 'fas fa-check'; icon.style.color = '#ffffff';
-                    let localTrack = { ...track, url: 'local', original_url: track.url, local_filename: data.local_filename };
-                    library['downloads'].push(localTrack); localStorage.setItem('k_library_v2', JSON.stringify(library));
-                    if(!isPlayer && nowPlaying && (nowPlaying.url === track.url || nowPlaying.original_url === track.url)) {
-                        let pdl = document.getElementById('playerDlBtn'); pdl.className = 'fas fa-check'; pdl.style.color = '#ffffff';
-                    }
-                } else { icon.className = oldClass; alert("İndirme başarısız."); }
-            } catch (e) { icon.className = oldClass; }
-        }
-
-        function loadDiscover() {
-            let seeds = ["Top Hits", "Global Top 50", "Viral Müzikler", "Pop Hits", "Türkçe Pop"];
-            let userPool = [];
-            if (searchHistory && searchHistory.length > 0) userPool = userPool.concat(searchHistory);
-            if (library['favs'] && library['favs'].length > 0) library['favs'].forEach(t => { if(t.artist && t.artist !== 'Bilinmeyen') userPool.push(t.artist); });
-            
-            let query = "", seedName = "";
-            if (userPool.length > 0) {
-                userPool = [...new Set(userPool)];
-                seedName = userPool[Math.floor(Math.random() * userPool.length)];
-                query = seedName + " mix"; 
-            } else {
-                seedName = seeds[Math.floor(Math.random() * seeds.length)];
-                query = seedName; seedName = ""; 
-            }
-            startSearch(query, true, seedName);
-        }
-
-        async function startSearch(q, isHome = false, seedName = "") {
-            if(!q) return;
-            if(!isHome) {
-                searchHistory = [q, ...searchHistory.filter(i => i !== q)].slice(0,15);
-                localStorage.setItem('k_search_history', JSON.stringify(searchHistory));
-                document.getElementById('sIcon').className = "fas fa-circle-notch fa-spin"; document.getElementById('loaderText').style.display = "flex";
-            } else {
-                document.getElementById('discoverSubtitle').innerText = seedName ? `'${seedName}' dinlemelerinden ilham alındı` : "Bugün senin için seçtiklerimiz";
-                document.getElementById('homeList').innerHTML = '<div style="color:#555; margin-top:20px; font-weight:600;"><i class="fas fa-spinner fa-spin"></i> Taranıyor...</div>';
-            }
-            
-            const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
-            const data = await res.json();
-            
-            if(!isHome) { document.getElementById('sIcon').className = "fas fa-search"; document.getElementById('loaderText').style.display = "none"; }
-            currentList = data.results;
-            if(isHome) { homeTracks = currentList; showView('home'); renderList('homeList', currentList); }
-            else { showView('search'); document.getElementById('searchTitle').innerText = `"${q}" sonuçları`; renderList('searchList', currentList); }
-        }
-
-        async function playIndex(i) {
-            const track = currentList[i];
-            nowPlaying = track; activeTrackIndex = i;
-            
-            document.getElementById('pTitle').innerText = track.title;
-            document.getElementById('pArtist').innerText = track.artist;
-            document.getElementById('pImg').src = track.thumbnail;
-            document.getElementById('pImg').style.display = 'block';
-            document.getElementById('pIcon').className = 'fas fa-spinner fa-spin';
-
-            let pdl = document.getElementById('playerDlBtn');
-            if(track.url === 'local_pc') { pdl.style.display = 'none'; }
-            else { pdl.style.display = 'inline-block'; let isD = isDownloaded(track); pdl.className = isD ? 'fas fa-check' : 'fas fa-download'; pdl.style.color = isD ? '#ffffff' : '#777'; }
-
-            if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: track.title, artist: track.artist, artwork: [{ src: track.thumbnail, sizes: '512x512', type: 'image/jpeg' }]});
-
-            const res = await fetch('/api/play', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(track) });
-            const data = await res.json();
-            
-            if(data.success) {
-                let nextPlayer = (currentPlayer === playerA) ? playerB : playerA;
-                nextPlayer.src = data.stream_url; 
-                nextPlayer.volume = globalVolume;
-                
-                nextPlayer.play().then(() => {
-                    if (!currentPlayer.paused && currentPlayer.src) {
-                        let oldP = currentPlayer;
-                        let f = setInterval(() => { if(oldP.volume > 0.1) oldP.volume -= 0.1; else { clearInterval(f); oldP.pause(); oldP.src=""; } }, 50);
-                    }
-                    currentPlayer = nextPlayer; document.getElementById('pIcon').className = 'fas fa-pause'; startVisualizer();
-                }).catch(err => {
-                    console.error("Oynatma hatası:", err);
-                    document.getElementById('pIcon').className = 'fas fa-play';
-                });
-            }
-        }
-
-        function togglePlay() {
-            const btn = document.getElementById('mainPlayBtn');
-            if(!nowPlaying) { btn.classList.add('glitch-active'); setTimeout(() => btn.classList.remove('glitch-active'), 300); return; }
-            if(currentPlayer.paused) { currentPlayer.play(); document.getElementById('pIcon').className = 'fas fa-pause'; startVisualizer(); }
-            else { currentPlayer.pause(); document.getElementById('pIcon').className = 'fas fa-play'; stopVisualizer(); }
-        }
-
-        function startVisualizer() { if(visInterval) clearInterval(visInterval); document.getElementById('visBox').classList.add('active'); visInterval = setInterval(() => { document.querySelectorAll('.vis-bar').forEach(b => { b.style.height = (Math.random() * 20 * globalVolume + 4) + 'px'; }); }, 100); }
-        function stopVisualizer() { clearInterval(visInterval); document.getElementById('visBox').classList.remove('active'); }
-        function seekTrack(e) { if(nowPlaying && currentPlayer.duration) currentPlayer.currentTime = (e.offsetX / e.target.clientWidth) * currentPlayer.duration; }
-        
-        function changeVol(v) {
-            const volVal = v / 100; globalVolume = volVal; currentPlayer.volume = globalVolume;
-            const slider = document.getElementById('volSlider'); slider.style.background = `linear-gradient(to right, white ${v}%, #2a2a2a ${v}%)`;
-            const muteBtn = document.getElementById('muteBtn');
-            if (volVal === 0) { isMuted = true; muteBtn.className = 'fas fa-volume-mute'; }
-            else if (volVal < 0.5) { isMuted = false; muteBtn.className = 'fas fa-volume-down'; }
-            else { isMuted = false; muteBtn.className = 'fas fa-volume-up'; }
-        }
-
-        function toggleMute() {
-            const muteBtn = document.getElementById('muteBtn'); const slider = document.getElementById('volSlider');
-            if (isMuted) {
-                globalVolume = preMuteVolume; currentPlayer.volume = globalVolume; muteBtn.className = globalVolume < 0.5 ? 'fas fa-volume-down' : 'fas fa-volume-up'; isMuted = false;
-                slider.value = preMuteVolume * 100; slider.style.background = `linear-gradient(to right, white ${preMuteVolume * 100}%, #2a2a2a ${preMuteVolume * 100}%)`;
-            } else {
-                preMuteVolume = globalVolume; globalVolume = 0; currentPlayer.volume = 0; muteBtn.className = 'fas fa-volume-mute'; isMuted = true;
-                slider.value = 0; slider.style.background = `linear-gradient(to right, white 0%, #2a2a2a 0%)`;
-            }
-        }
-
-        function formatTime(s) { if(isNaN(s)) return "0:00"; let m=Math.floor(s/60), sec=Math.floor(s%60); return m+":"+(sec<10?"0":"")+sec; }
-        
-        function renderList(id, tracks) {
-            const c = document.getElementById(id); c.innerHTML = '';
-            tracks.forEach((t, i) => {
-                const isF = library['favs'].some(f => f.url === t.url || f.original_url === t.url);
-                const isD = isDownloaded(t);
-                let dlBtnHTML = '';
-                if(t.url !== 'local_pc') {
-                    const dlClass = isD ? 'fas fa-check' : 'fas fa-download';
-                    const dlColor = isD ? '#ffffff' : '';
-                    dlBtnHTML = `<i class="${dlClass}" style="color:${dlColor}" onclick="downloadTrack(event, ${i})" title="İndir/Sil"></i>`;
-                }
-
-                c.innerHTML += `<div class="song-item" onclick="playIndex(${i})">
-                    <img src="${t.thumbnail}"><div class="song-info"><div class="song-title">${t.title}</div><div class="song-artist">${t.artist}</div></div>
-                    <div class="item-actions">
-                        ${dlBtnHTML}
-                        <i class="fas fa-plus" onclick="openPlaylistMenu(event, ${i})" title="Listeye Ekle"></i>
-                        <i class="fa${isF?'s':'r'} fa-heart" style="${isF?'color:#ffffff':''}" onclick="event.stopPropagation(); toggleFavItem(${i})" title="Favori"></i>
-                    </div>
-                </div>`;
-            });
-        }
-
-        function showView(v, ln=null) {
-            ['view-home','view-search','view-search-history','view-lyrics'].forEach(id => document.getElementById(id).style.display='none');
-            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-            if(v==='home') { document.getElementById('view-home').style.display='block'; document.querySelectorAll('.nav-item')[0].classList.add('active'); currentList=homeTracks; }
-            else if(v==='searchTab') { document.getElementById('view-search-history').style.display='block'; document.querySelectorAll('.nav-item')[1].classList.add('active'); renderHistory(); }
-            else if(v==='search') { document.getElementById('view-search').style.display='block'; document.querySelectorAll('.nav-item')[1].classList.add('active'); }
-            else if(v==='favs') { document.getElementById('view-search').style.display='block'; document.querySelectorAll('.nav-item')[2].classList.add('active'); document.getElementById('searchTitle').innerText="Favoriler"; currentList=library['favs']; renderList('searchList', currentList); }
-            else if(v==='downloads') { document.getElementById('view-search').style.display='block'; document.querySelectorAll('.nav-item')[3].classList.add('active'); document.getElementById('searchTitle').innerText="İndirilenler"; currentList=library['downloads'] || []; renderList('searchList', currentList); }
-            else if(v==='list') { document.getElementById('view-search').style.display='block'; document.getElementById('searchTitle').innerText=ln; currentList=library[ln]; renderList('searchList', currentList); }
-        }
-
-        function openPlaylistModal() { const m = document.getElementById('playlistModal'); const i = document.getElementById('playlistNameInput'); i.value = ''; m.classList.add('active'); setTimeout(() => i.focus(), 100); }
-        function closePlaylistModal() { document.getElementById('playlistModal').classList.remove('active'); }
-        function submitPlaylist() { const i = document.getElementById('playlistNameInput'); let n = i.value.trim(); if (n && !library[n]) { library[n] = []; localStorage.setItem('k_library_v2', JSON.stringify(library)); renderSidebarPlaylists(); closePlaylistModal(); } else if (library[n]) { i.style.borderColor = "#ffffff"; setTimeout(() => i.style.borderColor = "#333", 1000); } }
-        function openPlaylistMenu(event, i) { event.stopPropagation(); let track = (i === -1) ? nowPlaying : currentList[i]; if(!track) return; let menu = document.getElementById('plMenu'); menu.innerHTML = ''; let lists = Object.keys(library).filter(k => k !== 'favs' && k !== 'downloads'); if(lists.length === 0) { menu.innerHTML = '<div style="color:#777; font-size:12px; padding:5px; text-align:center;">Önce yanda + ile bir liste oluşturun.</div>'; } else { lists.forEach(k => { menu.innerHTML += `<div class="playlist-menu-item" onclick="addToPlaylist('${k}', ${i})"><i class="fas fa-list"></i> ${k}</div>`; }); } menu.style.display = 'flex'; menu.style.left = event.clientX + 'px'; menu.style.top = (event.clientY - 30) + 'px'; setTimeout(() => { document.addEventListener('click', function closeMenu() { menu.style.display = 'none'; document.removeEventListener('click', closeMenu); }); }, 10); }
-        function addToPlaylist(listName, i) { let track = (i === -1) ? nowPlaying : currentList[i]; if(!library[listName].some(t => (t.original_url || t.url) === (track.original_url || track.url))) { library[listName].push(track); localStorage.setItem('k_library_v2', JSON.stringify(library)); } }
-        function renderSidebarPlaylists() { let c = document.getElementById('customPlaylistsContainer'); c.innerHTML=''; for(let k in library) if(k!=='favs' && k!=='downloads') c.innerHTML += `<div class="nav-item" onclick="showView('list', '${k}')"><i class="fas fa-list left-icon"></i><div>${k}</div></div>`; }
-        function toggleFavItem(i) { let t=currentList[i], targetUrl=(t.original_url||t.url), idx=library['favs'].findIndex(f=>(f.original_url||f.url)===targetUrl); if(idx>-1) library['favs'].splice(idx,1); else library['favs'].push(t); localStorage.setItem('k_library_v2', JSON.stringify(library)); renderList(document.getElementById('view-search').style.display==='none'?'homeList':'searchList', currentList); }
-        function playNext() { if(nowPlaying && currentList.length) playIndex((activeTrackIndex+1)%currentList.length); }
-        function playPrev() { if(!nowPlaying || currentList.length === 0) return; if(currentPlayer.currentTime > 3) currentPlayer.currentTime = 0; else { let prevIdx = activeTrackIndex - 1; if(prevIdx < 0) prevIdx = currentList.length - 1; playIndex(prevIdx); } }
-
-        async function fetchLyrics() { 
-            if(!nowPlaying) return; document.getElementById('view-lyrics').style.display='block'; document.getElementById('view-home').style.display='none'; document.getElementById('view-search').style.display='none';
-            document.getElementById('lyricsTitle').innerText = "Sözler"; document.getElementById('lyricsSubtitle').innerText = nowPlaying.artist + " - " + nowPlaying.title; document.getElementById('lyricsText').innerText = "Yükleniyor..."; 
-            let r=await fetch(`/api/lyrics?artist=${encodeURIComponent(nowPlaying.artist)}&title=${encodeURIComponent(nowPlaying.title)}`); 
-            let d=await r.json(); 
-            if(d.cleaned_title) { document.getElementById('lyricsSubtitle').innerText = d.cleaned_title; }
-            document.getElementById('lyricsText').innerText = d.lyrics; 
-        }
-
-        function renderHistory() { let c=document.getElementById('historyList'); c.innerHTML=''; if(!searchHistory.length) { c.innerHTML='<div style="color:#555">Boş.</div>'; return; } searchHistory.forEach(q => c.innerHTML+=`<div class="history-item" onclick="document.getElementById('sInp').value='${q}'; startSearch('${q}')"><div><i class="fas fa-clock"></i> ${q}</div><i class="fas fa-chevron-right"></i></div>`); }
-        function clearSearchHistory() { searchHistory=[]; localStorage.removeItem('k_search_history'); renderHistory(); }
-    </script>
+/* ---------- what the buttons do ---------- */
+const ask = async q => (await (await fetch('/api/search?q=' + encodeURIComponent(q))).json()).results || [];
+async function search(q) { q = q.trim(); if (!q) return; past = [q, ...past.filter(x => x !== q)].slice(0, 15); write('k_search_history', past); use('findIcon', 'wait'); try { found = await ask(q); } catch { found = []; say('Aramaya ulaşılamadı'); } use('findIcon', 'find'); foundFor = q; view = 'search'; paint(); $('main').scrollTop = 0; }
+async function discover() { const pool = [...new Set([...past, ...library.favs.map(t => t.artist).filter(a => a && a !== 'Bilinmeyen')])], seeds = ['Top Hits', 'Global Top 50', 'Viral Müzikler', 'Pop Hits', 'Türkçe Pop'], pick = a => a[Math.floor(Math.random() * a.length)], s = pool.length ? pick(pool) : ''; home = []; homeWhy = s ? s + ' dinlediğin için' : 'Bugün için seçtiklerimiz'; if (view === 'home') paint(); try { home = await ask(s ? s + ' mix' : pick(seeds)); } catch { } if (!home.length) homeWhy = null; if (view === 'home') paint(); }
+const like = t => { const i = library.favs.findIndex(x => same(x, t)); i < 0 ? library.favs.push(clean(t)) : library.favs.splice(i, 1); save(); paint(); }, clean = ({ tint, ...t }) => t;
+async function fetchSong(t, b) { if (!t) return; if (has(library.downloads, t)) { library.downloads = library.downloads.filter(x => !same(x, t)); save(); return paint(); } b.replaceChildren(icon('wait')); try { const d = await (await fetch('/api/download_track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(clean(t)) })).json(); if (!d.success) throw 0; library.downloads.push({ ...clean(t), url: 'local', original_url: id(t), local_filename: d.local_filename }); save(); say('İndirildi'); } catch { say('İndirilemedi'); } paint(); }
+function choose(t, b) { const m = $('menu'), r = b.getBoundingClientRect(); if (!t) return; m.replaceChildren(...names().map(n => el('button', { onclick: () => { m.hidden = true; if (has(library[n], t)) return say('Zaten bu listede'); library[n].push(clean(t)); save(); say(n + ' listesine eklendi'); paint(); } }, icon('list'), n)), el('button', { onclick: () => { m.hidden = true; make(t); } }, icon('plus'), 'Yeni liste')); m.hidden = false; m.style.left = Math.max(10, Math.min(innerWidth - m.offsetWidth - 10, r.right - m.offsetWidth)) + 'px'; m.style.top = Math.max(10, r.bottom + m.offsetHeight + 8 > innerHeight ? r.top - m.offsetHeight - 8 : r.bottom + 8) + 'px'; }
+let forSong = null; const make = t => { forSong = t; $('name').value = ''; $('ask').showModal(); };
+$('ask').querySelector('form').addEventListener('submit', e => { const n = $('name').value.trim(); if (!n || library[n] || n === '__proto__') { e.preventDefault(); if (n) say('Bu adda bir liste var'); return; } library[n] = forSong ? [clean(forSong)] : []; save(); paint(); }); $('no').onclick = () => $('ask').close();
+for (const b of document.querySelectorAll('.side > .nav')) b.onclick = () => go(b.dataset.view); for (const b of document.querySelectorAll('[data-pane]')) b.onclick = () => { pane = b.dataset.pane; wordsFor = null; side(); };
+$('newList').onclick = () => make(null); $('find').onsubmit = e => { e.preventDefault(); search($('q').value); $('q').blur(); }; $('pp').onclick = toggle; $('next').onclick = () => step(1); $('prev').onclick = () => step(-1); $('fav').onclick = () => playing && like(playing); $('dl').onclick = e => fetchSong(playing, e.currentTarget); $('add').onclick = e => { e.stopPropagation(); choose(playing, e.currentTarget); };
+$('seek').oninput = () => { dragging = true; fillBar($('seek'), $('seek').value / 10); }; $('seek').onchange = () => { dragging = false; if (cur.duration) cur.currentTime = $('seek').value / 1000 * cur.duration; }; $('vol').oninput = () => loud($('vol').value / 100); let before = 1; $('mute').onclick = () => { if (muted) loud(before || 1); else { before = volume; loud(0); } };
+$('eq').onclick = e => { e.stopPropagation(); const b = $('eqBox'), r = $('eq').getBoundingClientRect(); b.hidden = !b.hidden; b.style.left = Math.min(innerWidth - 262, r.left - 100) + 'px'; b.style.bottom = innerHeight - r.top + 14 + 'px'; }; for (const [i, o] of [['bass', 'bassV'], ['treb', 'trebV']]) { const f = () => { $(o).textContent = $(i).value; fillBar($(i), (+$(i).value + 12) / 24 * 100); equalise(); }; $(i).oninput = f; f(); }
+$('mini').onclick = () => { if (matchMedia('(max-width:1180px)').matches && playing) $('deck').classList.toggle('show'); }; $('shut').onclick = () => $('deck').classList.remove('show');
+document.addEventListener('click', e => { if (!$('menu').contains(e.target)) $('menu').hidden = true; if (!$('eqBox').contains(e.target)) $('eqBox').hidden = true; });
+addEventListener('keydown', e => { if (e.target.matches('input') || $('ask').open) return; const k = { ' ': toggle, MediaPlayPause: toggle, MediaTrackNext: () => step(1), ArrowRight: () => step(1), MediaTrackPrevious: () => step(-1), ArrowLeft: () => step(-1) }[e.key]; if (!k || e.key === ' ' && e.target.matches('button')) return; e.preventDefault(); k(); });
+if ('mediaSession' in navigator) for (const [k, f] of [['play', toggle], ['pause', toggle], ['previoustrack', () => step(-1)], ['nexttrack', () => step(1)]]) navigator.mediaSession.setActionHandler(k, f);
+loud(1); paint(); discover();
+</script>
 </body>
 </html>
 '''
