@@ -1,0 +1,81 @@
+name: Build and test
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: '2.9.8'
+
+      - name: Build program and installer
+        shell: pwsh
+        run: |
+          python -m pip install -q -r requirements-windows.txt
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --no-progress -y }
+          ./build.ps1
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Install, open and uninstall
+        shell: pwsh
+        run: |
+          $dir = "$env:RUNNER_TEMP\KMusic"; $a = '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=$dir"
+          foreach ($n in 1, 2) {
+            $p = Start-Process dist\K-Music-Setup.exe $a -PassThru -Wait; if ($p.ExitCode -ne 0) { throw "Install failed ($($p.ExitCode))" }
+            $p = Start-Process "$dir\K Music.exe" '--check' -PassThru -Wait; if ($p.ExitCode -ne 0) { throw "Does not open ($($p.ExitCode))" }
+          }
+          Start-Process "$dir\unins000.exe" '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait; Start-Sleep 3
+          if (Test-Path "$dir\K Music.exe") { throw 'Uninstall failed' }
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: k-music
+          path: |
+            dist/K-Music-Setup.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  # A version tag publishes exactly the file that was tested above
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v5
+        with:
+          name: k-music
+          path: out
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          v="${TAG#v}"
+          grep -q "^VERSION = '$v'" app.py && grep -q "^AppVersion=$v" setup.iss || { echo "Tag $TAG does not match the version in the source"; exit 1; }
+          (cd out && sha256sum -c SHA256SUMS.txt)
+          awk -v v="$v" '$0 == "## " v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          [ -s notes.md ] || { echo "CHANGELOG.md has no section for $v"; exit 1; }
+          gh release create "$TAG" out/K-Music-Setup.exe out/SHA256SUMS.txt --title "K Music $v" --notes-file notes.md --latest --verify-tag

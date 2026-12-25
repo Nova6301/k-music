@@ -1,8 +1,8 @@
-from flask import Flask, render_template_string, jsonify, request, send_from_directory, send_file
+from flask import Flask, render_template_string, jsonify, request, send_from_directory, Response, abort
 from waitress import serve
 from ytmusicapi import YTMusic
 from functools import lru_cache
-import threading, yt_dlp, os, time, urllib.request, urllib.parse, json, re, uuid
+import threading, yt_dlp, os, time, urllib.request, urllib.parse, urllib.error, http.client, json, re
 import logging
 
 # Logları temizle
@@ -10,7 +10,9 @@ log = logging.getLogger('werkzeug')
 log.setLevel(logging.ERROR)
 logging.getLogger('waitress').setLevel(logging.ERROR)
 
+VERSION = '1.0.0'
 app = Flask(__name__)
+app.config['MAX_CONTENT_LENGTH'] = 64 * 1024
 
 # --- MOTORLAR VE AYARLAR ---
 ytmusic_instance = None
@@ -20,12 +22,17 @@ def get_ytmusic():
         ytmusic_instance = YTMusic()
     return ytmusic_instance
 
-ydl_opts = {'format': 'bestaudio[ext=m4a]/bestaudio/best', 'quiet': True, 'noplaylist': True, 'no_warnings': True}
-ydl_engine = yt_dlp.YoutubeDL(ydl_opts)
+ydl_opts = {'format': 'bestaudio[ext=m4a]/bestaudio/best', 'quiet': True, 'noprogress': True, 'noplaylist': True, 'no_warnings': True}
 
-DOWNLOAD_FOLDER = "k_cache"
-if not os.path.exists(DOWNLOAD_FOLDER):
-    os.makedirs(DOWNLOAD_FOLDER)
+DOWNLOAD_FOLDER = os.path.abspath(os.environ.get('KMUSIC_CACHE', 'k_cache'))
+os.makedirs(DOWNLOAD_FOLDER, exist_ok=True)
+
+# Yalnızca YouTube şarkı adresleri ve kendi indirdiğimiz dosyalar kabul edilir
+def song_id(url):
+    m = re.fullmatch(r'https://(?:www|music)\.youtube\.com/watch\?v=([\w-]{11})', url or '', re.ASCII)
+    return m.group(1) if m else None
+
+def local_name(name): return bool(re.fullmatch(r'[\w-]{11}\.m4a', name or '', re.ASCII))
 
 # --- ARAYÜZ (HTML/CSS/JS) ---
 HTML_TEMPLATE = r'''
@@ -54,6 +61,7 @@ h1, h2 { font-weight: 650; letter-spacing: -.02em; line-height: 1.12; }
 .brand { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 700; padding: 0 10px 24px; } .brand svg { width: 32px; height: 32px; stroke: none; }
 .nav { display: flex; align-items: center; gap: 13px; width: 100%; padding: 10px 12px; border-radius: 10px; color: var(--sub); font-weight: 550; text-align: left; transition: color .15s, background-color .15s; }
 .nav span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .nav:hover { color: var(--ink); } .nav.on { color: var(--ink); background: #ffffff12; } .nav.on svg { color: var(--acc); }
+.update { margin-top: auto; } .update[hidden] { display: none; }
 .side h3 { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; color: var(--sub); padding: 24px 12px 8px; } .side h3 button { color: var(--sub); } .side h3 button:hover { color: var(--ink); }
 .pl { width: 26px; height: 26px; border-radius: 6px; flex: none; background: var(--c, #554a50); display: grid; place-items: center; } .pl svg { width: 14px; height: 14px; color: #fff; }
 
@@ -111,6 +119,7 @@ dialog { margin: auto; background: #211c21; color: var(--ink); border: 1px solid
     <button class="nav" data-view="downloads"><svg viewBox="0 0 24 24"><use href="#i-down"/></svg><span>İndirilenler</span></button>
     <h3>Çalma listeleri <button id="newList" aria-label="Yeni çalma listesi"><svg viewBox="0 0 24 24"><use href="#i-plus"/></svg></button></h3>
     <div id="lists"></div>
+    <button class="nav update" id="update" hidden><svg viewBox="0 0 24 24"><use href="#i-down"/></svg><span id="updateText"></span></button>
   </nav>
   <main class="main" id="main">
     <form class="find" id="find" role="search"><svg viewBox="0 0 24 24"><use id="findIcon" href="#i-find"/></svg><input id="q" type="search" placeholder="Şarkı ya da sanatçı ara" aria-label="Şarkı ya da sanatçı ara" autocomplete="off" enterkeyhint="search"></form>
@@ -147,22 +156,25 @@ let view = 'home', listName = '', home = [], homeWhy = '', found = [], foundFor 
 const id = t => t.original_url || t.url, same = (a, b) => a && b && id(a) === id(b), has = (list, t) => list.some(x => same(x, t)), save = () => write('k_library_v2', library), names = () => Object.keys(library).filter(k => k !== 'favs' && k !== 'downloads');
 let sayT; const say = s => { $('say').textContent = s; $('say').hidden = false; clearTimeout(sayT); sayT = setTimeout(() => $('say').hidden = true, 2600); };
 
-/* ---------- sound: two players for online songs, so one can fade into the next, and one with the equaliser for downloaded songs ---------- */
+/* ---------- sound: two players for online songs, so one can fade into the next, and one for downloaded songs; the equaliser works on all of them ---------- */
 const A = new Audio(), B = new Audio(), L = new Audio(); let cur = A, volume = 1, muted = false, chain = null; const HUES = ['#7a5cff', '#1f9d8a', '#e0793a', '#c9446e', '#3f7fd6', '#a08a2f'];
 const equalise = () => { if (chain) { chain.bass.gain.value = +$('bass').value; chain.treb.gain.value = +$('treb').value; } };
-const wire = () => { if (chain) return; try { const c = new AudioContext(), s = c.createMediaElementSource(L), bass = c.createBiquadFilter(), treb = c.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 180; treb.type = 'highshelf'; treb.frequency.value = 3800; s.connect(bass).connect(treb).connect(c.destination); chain = { c, bass, treb }; equalise(); } catch (e) { console.warn(e); } };
+const wire = () => { if (chain) return; try { const c = new AudioContext(), bass = c.createBiquadFilter(), treb = c.createBiquadFilter(); bass.type = 'lowshelf'; bass.frequency.value = 180; treb.type = 'highshelf'; treb.frequency.value = 3800; for (const p of [A, B, L]) c.createMediaElementSource(p).connect(bass); bass.connect(treb).connect(c.destination); chain = { c, bass, treb }; equalise(); } catch (e) { console.warn(e); } };
 const clock = s => { if (!isFinite(s)) return '0:00'; return Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'); }, fillBar = (e, v) => e.style.setProperty('--v', v + '%');
 const state = () => { const on = !!playing && !cur.paused; $('app').classList.toggle('playing', on); use('ppIcon', on ? 'pause' : 'play'); $('pp').setAttribute('aria-label', on ? 'Duraklat' : 'Çal'); };
-for (const p of [A, B, L]) { p.addEventListener('timeupdate', () => { if (p !== cur || !p.duration || dragging) return; $('seek').value = p.currentTime / p.duration * 1000; fillBar($('seek'), p.currentTime / p.duration * 100); $('now').textContent = clock(p.currentTime); $('len').textContent = clock(p.duration); }); p.addEventListener('ended', () => p === cur && step(1)); p.addEventListener('play', state); p.addEventListener('pause', state); }
+for (const p of [A, B, L]) { p.addEventListener('timeupdate', () => { if (p !== cur || !p.duration || dragging) return; $('seek').value = p.currentTime / p.duration * 1000; fillBar($('seek'), p.currentTime / p.duration * 100); $('now').textContent = clock(p.currentTime); $('len').textContent = clock(p.duration); }); p.addEventListener('ended', () => p === cur && step(1)); p.addEventListener('error', () => again(p)); p.addEventListener('play', state); p.addEventListener('pause', state); }
 let dragging = false;
+/* a broken connection: go on from the same second, three times at most */
+const again = p => { if (p !== cur || !p.getAttribute('src') || (p.tries = (p.tries || 0) + 1) > 3) return; const at = p.currentTime, me = turn; setTimeout(() => { if (me !== turn || p !== cur) return; p.src = p.getAttribute('src').split('?')[0] + '?' + p.tries; p.currentTime = at; p.play().catch(() => { }); }, 700); };
 async function play(i, list = queue) {
-  const t = list[i]; if (!t) return; queue = list.slice(); at = i; playing = t; const me = ++turn; paint(); $('app').classList.add('busy'); use('ppIcon', 'wait'); let d = {};
+  const t = list[i]; if (!t) return; queue = list.slice(); at = i; playing = t; const me = ++turn; paint(); $('app').classList.add('busy'); use('ppIcon', 'wait'); const slow = setTimeout(() => me === turn && say('Şarkı hazırlanıyor, birkaç saniye sürebilir'), 2000); let d = {};
   try { d = await (await fetch('/api/play', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(t) })).json(); } catch { }
-  if (me !== turn) return; $('app').classList.remove('busy'); if (!d.success) { state(); return say('Bu şarkı şu an çalınamıyor'); }
-  const next = t.url === 'local' ? L : cur === A ? B : A, old = cur; if (next === L) { wire(); chain?.c.resume(); } next.src = d.stream_url; next.volume = muted ? 0 : volume; cur = next;
+  clearTimeout(slow); if (me !== turn) return; $('app').classList.remove('busy'); if (!d.success) { state(); return say('Bu şarkı şu an çalınamıyor'); }
+  const next = t.url === 'local' ? L : cur === A ? B : A, old = cur; wire(); chain?.c.resume(); next.tries = 0; next.src = d.stream_url; next.volume = muted ? 0 : volume; cur = next;
   if (old !== next && !old.paused) { const f = setInterval(() => { if (old === cur) return clearInterval(f); if (old.volume > .1) old.volume = Math.max(0, old.volume - .1); else { clearInterval(f); old.pause(); } }, 50); }
-  try { await next.play(); } catch (e) { if (e.name !== 'AbortError') say('Çalmak için oynat düğmesine bas'); } state();
+  try { await next.play(); } catch (e) { if (e.name !== 'AbortError') say(e.name === 'NotAllowedError' ? 'Çalmak için oynat düğmesine bas' : 'Bu şarkı şu an çalınamıyor'); } state(); setTimeout(() => { const n = queue[(at + 1) % queue.length]; if (me === turn && n && n !== t && n.url !== 'local') post('/api/play', { ...clean(n), prepare: true }).catch(() => { }); }, 4000);
 }
+const post = (u, o) => fetch(u, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(o) }).then(r => r.json());
 const toggle = () => { if (!playing) { const l = view === 'home' ? home : current(); if (l.length) play(0, l); return; } cur.paused ? cur.play().catch(() => { }) : cur.pause(); }, step = d => { if (!queue.length) return; if (d < 0 && cur.currentTime > 3) { cur.currentTime = 0; return; } play((at + d + queue.length) % queue.length); };
 const loud = v => { volume = v; muted = v === 0; cur.volume = v; $('vol').value = v * 100; fillBar($('vol'), v * 100); use('volIcon', muted ? 'mute' : 'vol'); };
 
@@ -213,6 +225,8 @@ $('mini').onclick = () => { if (matchMedia('(max-width:1180px)').matches && play
 document.addEventListener('click', e => { if (!$('menu').contains(e.target)) $('menu').hidden = true; if (!$('eqBox').contains(e.target)) $('eqBox').hidden = true; });
 addEventListener('keydown', e => { if (e.target.matches('input') || $('ask').open) return; const k = { ' ': toggle, MediaPlayPause: toggle, MediaTrackNext: () => step(1), ArrowRight: () => step(1), MediaTrackPrevious: () => step(-1), ArrowLeft: () => step(-1) }[e.key]; if (!k || e.key === ' ' && e.target.matches('button')) return; e.preventDefault(); k(); });
 if ('mediaSession' in navigator) for (const [k, f] of [['play', toggle], ['pause', toggle], ['previoustrack', () => step(-1)], ['nexttrack', () => step(1)]]) navigator.mediaSession.setActionHandler(k, f);
+/* the Windows program says when a newer version is out and installs it */
+fetch('/api/version').then(r => r.json()).then(v => { if (!v.newer) return; const b = $('update'); $('updateText').textContent = 'Sürüm ' + v.newer + ' hazır'; b.hidden = false; b.onclick = async () => { b.disabled = true; $('updateText').textContent = 'İndiriliyor…'; const d = await post('/api/update', {}).catch(() => ({})); if (!d.success) { b.disabled = false; $('updateText').textContent = 'Yeniden dene'; say(d.error || 'Güncelleme yapılamadı'); } else $('updateText').textContent = 'Kuruluyor…'; }; }).catch(() => { });
 loud(1); paint(); discover();
 </script>
 </body>
@@ -244,33 +258,83 @@ def api_search():
 @app.route('/api/download_track', methods=['POST'])
 def api_download_track():
     data = request.json
-    url = data.get('original_url') or data.get('url')
-    if data.get('url') == 'local': return jsonify({'success': True, 'local_filename': data.get('local_filename')})
+    vid_id = song_id(data.get('original_url') or data.get('url'))
+    if not vid_id: return jsonify({'success': False, 'error': 'Geçersiz adres'})
     try:
-        vid_id = url.split('v=')[-1][:11] if 'v=' in url else str(uuid.uuid4())[:11]
         filename = f"{vid_id}.m4a"
         filepath = os.path.join(DOWNLOAD_FOLDER, filename)
         if not os.path.exists(filepath):
-            dl_opts = { 'format': 'bestaudio[ext=m4a]/bestaudio/best', 'outtmpl': filepath, 'quiet': True, 'no_warnings': True }
-            with yt_dlp.YoutubeDL(dl_opts) as ydl: ydl.download([url])
+            with yt_dlp.YoutubeDL({**ydl_opts, 'outtmpl': filepath}) as ydl: ydl.download([f'https://www.youtube.com/watch?v={vid_id}'])
         return jsonify({'success': True, 'local_filename': filename})
     except Exception as e: return jsonify({'success': False, 'error': str(e)})
 
-@lru_cache(maxsize=20)
-def cached_stream_url(url):
-    info = ydl_engine.extract_info(url, download=False)
-    return info['url']
+# --- ÇALMA ---
+# YouTube yeni bir ses adresini ilk saniyelerde reddeder (403) ve adresler birkaç saatte eskir.
+# Bu yüzden ses tarayıcıya doğrudan değil buradan verilir: doğru an beklenir, eskiyen adres yenilenir.
+sources, source_locks, sources_guard = {}, {}, threading.Lock()
+
+def source(vid, fresh=False):
+    with sources_guard: lock = source_locks.setdefault(vid, threading.Lock())
+    with lock:
+        s = sources.get(vid)
+        if fresh and s and time.time() - s['made'] > 20: s = None
+        if s and s['until'] > time.time(): return s
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl: info = ydl.extract_info(f'https://www.youtube.com/watch?v={vid}', download=False)
+        if 'manifest' in info['url'] or not str(info.get('protocol', '')).startswith('http'): raise ValueError('no direct stream')
+        m = re.search(r'[?&]expire=(\d+)', info['url'])
+        s = {'url': info['url'], 'headers': info.get('http_headers') or {}, 'made': time.time(), 'ready': info.get('available_at') or 0, 'until': min(int(m.group(1)) - 600 if m else time.time() + 3600, time.time() + 5 * 3600)}
+        with sources_guard:
+            sources[vid] = s
+            for old in sorted(sources, key=lambda k: sources[k]['made'])[:-60]: sources.pop(old); source_locks.pop(old, None)
+        return s
+
+def fetch_part(vid, start, end):
+    wait, last = 0, None
+    for attempt in range(7):
+        s = source(vid, fresh=attempt > 2)
+        pause = max(wait, min(s['ready'] - time.time(), 15))
+        if pause > 0: time.sleep(pause)
+        try:
+            with urllib.request.urlopen(urllib.request.Request(s['url'], headers={**s['headers'], 'Range': f'bytes={start}-{end}'}), timeout=10) as r:
+                return r.read(), r.headers.get('Content-Range', ''), r.headers.get('Content-Type', 'audio/mp4')
+        except urllib.error.HTTPError as e:
+            if e.code == 416: raise
+            wait, last = 1.5, e
+        except (OSError, http.client.HTTPException) as e: wait, last = .3, e  # kopan bağlantı
+    raise IOError(f'stream refused: {last!r}')
+
+PART = 1 << 19
+@app.route('/stream/<vid>')
+def stream(vid):
+    if not re.fullmatch(r'[\w-]{11}', vid, re.ASCII): abort(404)
+    m = re.fullmatch(r'bytes=(\d+)-(\d*)', request.headers.get('Range', 'bytes=0-'))
+    if not m: abort(416)
+    start = int(m.group(1)); end = min(int(m.group(2)) if m.group(2) else start + PART - 1, start + PART - 1)
+    try:
+        body, about, kind = fetch_part(vid, start, end)
+    except urllib.error.HTTPError: abort(416)
+    except Exception as e:
+        log.error('%s %s-%s: %r', vid, start, end, e); abort(502)
+    return Response(body, 206, {'Content-Type': kind, 'Content-Range': about, 'Accept-Ranges': 'bytes', 'Cache-Control': 'no-store'})
 
 @app.route('/api/play', methods=['POST'])
 def api_play():
     data = request.json
-    url = data.get('url')
-    if url == 'local': return jsonify({'success': True, 'stream_url': f"/local_stream/{data['local_filename']}"})
-    try: return jsonify({'success': True, 'stream_url': cached_stream_url(url)})
-    except Exception as e: return jsonify({'success': False})
+    if data.get('url') == 'local':
+        name = data.get('local_filename')
+        if local_name(name) and os.path.exists(os.path.join(DOWNLOAD_FOLDER, name)): return jsonify({'success': True, 'stream_url': f'/local_stream/{name}'})
+    vid = song_id(data.get('original_url') or data.get('url'))
+    if not vid: return jsonify({'success': False})
+    try:
+        if data.get('prepare'): source(vid)
+        else: fetch_part(vid, 0, 1023)
+        return jsonify({'success': True, 'stream_url': f'/stream/{vid}'})
+    except Exception: return jsonify({'success': False})
 
 @app.route('/local_stream/<filename>')
-def local_stream(filename): return send_from_directory(DOWNLOAD_FOLDER, filename)
+def local_stream(filename):
+    if not local_name(filename): abort(404)
+    return send_from_directory(DOWNLOAD_FOLDER, filename, mimetype='audio/mp4')
 
 @lru_cache(maxsize=50)
 def cached_lyrics(artist, title):
@@ -291,6 +355,9 @@ def cached_lyrics(artist, title):
 
 @app.route('/api/lyrics')
 def api_lyrics(): return jsonify(cached_lyrics(request.args.get('artist', ''), request.args.get('title', '')))
+
+@app.route('/api/version')
+def api_version(): return jsonify({'version': VERSION, 'newer': None})
 
 if __name__ == '__main__':
     # PORT değişkeni bulut sunucuları (Render, Heroku vb.) için hayatidir.

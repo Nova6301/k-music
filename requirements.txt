@@ -2,3 +2,4 @@ Flask
 waitress
 ytmusicapi
 yt-dlp
+yt-dlp-ejs
