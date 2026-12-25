@@ -3,3 +3,7 @@ waitress
 ytmusicapi
 yt-dlp
 yt-dlp-ejs
+shazamio
+spotifyscraper
+numpy
+SoundCard; sys_platform == "win32"

@@ -1,7 +1,7 @@
 ﻿[Setup]
 AppId={{3B6E3C0D-5A0B-4C6E-9A5C-7F0E5B7A21D4}
 AppName=K Music
-AppVersion=1.0.0
+AppVersion=3.0.0
 AppPublisher=Klydo
 AppPublisherURL=https://klydo-hub.vercel.app/k-music
 DefaultDirName={localappdata}\Programs\Klydo\K Music

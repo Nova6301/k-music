@@ -1,5 +1,28 @@
 # Changelog
 
+## 3.0.0
+
+Everything the KMusic 2.0 desktop program could do is now in the new K Music.
+
+### New
+- **Spotify:** paste the link of a public playlist or album and its songs are found and saved as a list, with no limit of 100 songs
+- **Song finder:** names the song playing around you or on your PC
+- **Artists:** pages with the popular songs and similar artists, following, and suggested artists on the home page
+- **Discover** learns from what you play; a song from the home page or a search goes on with songs like it
+- **Lyrics that follow the song:** click a line to jump there
+- **Video** of the song, in step with the sound
+- **Whole screen** view and a **mini player** that stays on top of other windows
+- **Repeat** a list or one song, **shuffle**, play next, rename lists, remove songs from lists
+- **Equaliser** with five bands and presets, and up to three times the volume
+- **Discord** can show what you are listening to
+- **Shortcuts that work everywhere:** Ctrl+Alt+Space, right and left
+- **Settings:** sound quality, how much of what you played stays on the disk, and more
+- **Lists from KMusic 2.0** can be copied over in Settings
+
+### Changed
+- Songs you played stay on the disk (2 GB at most, adjustable) and start at once the next time
+- Resting the mouse on a song prepares it, so it starts sooner
+
 ## 1.0.0
 
 ### New

@@ -11,3 +11,8 @@ bin/
 build/
 dist/
 *.spec
+
+songs/
+cache/
+youtube/
+settings.json
