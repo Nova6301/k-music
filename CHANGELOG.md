@@ -22,6 +22,8 @@ Everything the KMusic 2.0 desktop program could do is now in the new K Music.
 ### Changed
 - Songs you played stay on the disk (2 GB at most, adjustable) and start at once the next time
 - Resting the mouse on a song prepares it, so it starts sooner
+- Songs start in 1 to 5 seconds instead of 8 or more, videos open sooner too
+- The home page fills quickly on weak connections and starts with known songs instead of long compilations
 
 ## 1.0.0
 

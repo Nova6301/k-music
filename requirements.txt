@@ -1,6 +1,7 @@
 Flask
 waitress
 ytmusicapi
+requests
 yt-dlp
 yt-dlp-ejs
 shazamio

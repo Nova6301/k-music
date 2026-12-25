@@ -1,9 +1,11 @@
 """K Music: searches and plays music from YouTube Music. The interface is ui.html; desktop.py puts both in a window of their own."""
 import http.client, json, logging, os, queue, random, re, shutil, threading, time, urllib.error, urllib.parse, urllib.request
-from concurrent.futures import ThreadPoolExecutor
-from functools import lru_cache
+from concurrent.futures import ThreadPoolExecutor, wait
+from functools import lru_cache, partial
 
-import yt_dlp
+import requests, yt_dlp
+from requests.adapters import HTTPAdapter, Retry
+from yt_dlp.extractor.youtube import YoutubeIE
 from flask import Flask, Response, abort, jsonify, request, send_from_directory
 from waitress import serve
 from ytmusicapi import YTMusic
@@ -36,7 +38,7 @@ def api_settings():
     if request.method == 'POST':
         new = request.json or {}
         if not all(k in ALLOWED and ALLOWED[k](v) for k, v in new.items()): return jsonify({'success': False})
-        if new.get('quality', SETTINGS['quality']) != SETTINGS['quality']: sources.clear(); [engines.get_nowait() for _ in range(engines.qsize())]
+        if new.get('quality', SETTINGS['quality']) != SETTINGS['quality']: sources.clear(); [e.get_nowait() for e in engines.values() for _ in range(e.qsize())]
         SETTINGS.update(new)
         with open(SETTINGS_FILE + '.new', 'w', encoding='utf-8') as f: json.dump(SETTINGS, f, indent=2)
         os.replace(SETTINGS_FILE + '.new', SETTINGS_FILE)
@@ -51,7 +53,9 @@ music_lock, music = threading.Lock(), None
 def ytm():
     global music
     with music_lock:
-        if music is None: music = YTMusic()
+        if music is None:
+            s = requests.Session(); s.request = partial(s.request, timeout=10)  # a connection that breaks is tried again; all of these only read
+            s.mount('https://', HTTPAdapter(max_retries=Retry(total=2, backoff_factor=.2, allowed_methods=None))); music = YTMusic(requests_session=s)
         return music
 
 def cover(item):
@@ -83,8 +87,10 @@ def remember(size, seconds):
     return wrap
 
 @remember(60, 3600)
+def music_songs(q): return songs_of(ytm().search(q, filter='songs', limit=20))
+
 def find_songs(q):
-    try: r = songs_of(ytm().search(q, filter='songs', limit=25))
+    try: r = music_songs(q)
     except Exception as e: log.error('search: %r', e); r = []
     if r: return r
     with yt_dlp.YoutubeDL({**ydl_opts(), 'extract_flat': True}) as y: found = y.extract_info(f'ytsearch15:{q}', download=False) or {}
@@ -137,21 +143,27 @@ def api_related():
 @app.route('/api/video')
 def api_video(): return jsonify({'id': safe(video_of, request.args.get('q', '')[:200])})
 
+asks = ThreadPoolExecutor(4)  # more at once makes a weak connection drop them
 STARS = ['The Weeknd', 'Dua Lipa', 'Motive', 'Ezhel', 'Tarkan', 'Sezen Aksu', 'Eminem', 'Billie Eilish']
 @app.route('/api/recommend', methods=['POST'])
 def api_recommend():
     """New songs from what was played lately, and the artists behind them"""
     heard = [t for t in (request.json or {}).get('history', []) if isinstance(t, dict) and song_id(t.get('url'))][:30]; seeds = random.sample(heard, min(3, len(heard)))
-    with ThreadPoolExecutor(8) as ex:
-        lists = list(ex.map(lambda t: safe(related, song_id(t['url'])) or [], seeds)); old = {t['url'] for t in heard}; mixed, seen = [], set()
-        for s in (x for l in lists for x in l):
-            if s['url'] not in seen and s['url'] not in old: seen.add(s['url']); mixed.append(s)
-        random.shuffle(mixed); names = []
-        for s in [*heard[:12], *mixed]:
-            for n in str(s.get('artist', '')).split(', '):
-                if n and n != 'Bilinmeyen' and n not in names: names.append(n)
-        if not mixed: mixed = list(safe(find_songs, random.choice(['Top Hits', 'Türkçe Pop', 'Global Top 50', 'Pop Hits'])) or []); random.shuffle(mixed)
-        artists = [a for a in ex.map(lambda n: safe(find_artist, n), (names or STARS)[:8]) if a]
+    until = time.time() + 7  # a slow answer is left out; it is there the next time
+    done = lambda jobs: (wait(jobs, max(0, until - time.time())), [j.result() if j.done() else None for j in jobs])[1]
+    lists = done([asks.submit(safe, related, song_id(t['url'])) for t in seeds]); old = {t['url'] for t in heard}; mixed, seen = [], set()
+    for s in (x for l in lists for x in l or []):
+        if s['url'] not in seen and s['url'] not in old: seen.add(s['url']); mixed.append(s)
+    random.shuffle(mixed); names = []
+    for s in [*heard[:12], *mixed]:
+        for n in str(s.get('artist', '')).split(', '):
+            if n and n != 'Bilinmeyen' and n not in names: names.append(n)
+    names = (names or STARS)[:8]; more = [] if mixed else names; until = time.time() + 7
+    known, faces = [asks.submit(safe, music_songs, n) for n in more], [asks.submit(safe, find_artist, n) for n in names]
+    # nothing to go by yet: some of the best known songs of these artists
+    for n, k in zip(more, done(known)): own = [s for s in k or [] if n in s['artist'].split(', ')][:10]; mixed += random.sample(own, min(4, len(own)))
+    if more: mixed = list({s['url']: s for s in mixed}.values()); random.shuffle(mixed)
+    artists = [a for a in done(faces) if a]
     return jsonify({'songs': mixed[:31], 'artists': artists, 'why': seeds[0].get('artist', '').split(', ')[0] if seeds and lists and any(lists) else ''})
 
 # ---------- playing ----------
@@ -173,17 +185,47 @@ def stored(vid, *folders):
             if os.path.exists(os.path.join(d, f'{vid}.{ext}')): return d, f'{vid}.{ext}'
     return None, None
 
+codes, code_lock, load_code = {}, threading.Lock(), YoutubeIE._load_player
+def shared_code(ie, video_id, player_url, fatal=True):
+    """YouTube's player code is 3 MB and changes every few days: one copy for all engines, kept on the disk for the next start"""
+    try: name = re.sub(r'[^\w-]', '_', str(ie._player_js_cache_key(player_url)))[:80]
+    except Exception: return load_code(ie, video_id, player_url, fatal)
+    folder = os.path.join(DATA, 'youtube', 'player'); file = os.path.join(folder, name + '.js')
+    with code_lock:
+        if name in codes: return codes[name]
+        try:
+            with open(file, encoding='utf-8') as f: code = f.read()
+            if code.endswith('\n//whole'): codes[name] = code; return code
+        except (OSError, ValueError): pass
+        code = load_code(ie, video_id, player_url, fatal)
+        if not code: return code
+        codes[name] = code
+        try:
+            os.makedirs(folder, exist_ok=True)
+            with open(file + '.new', 'w', encoding='utf-8', newline='') as f: f.write(code + '\n//whole')
+            os.replace(file + '.new', file)
+            for old in sorted((os.path.join(folder, n) for n in os.listdir(folder)), key=os.path.getmtime)[:-3]: os.remove(old)
+        except OSError as e: log.error('player code: %r', e)
+        return code
+YoutubeIE._load_player = shared_code
+
 sources, locks, guard = {}, {}, threading.Lock()
 VIDEO = 'bestvideo[height<=480][ext=mp4][vcodec^=avc1][protocol^=http]/bestvideo[height<=480][protocol^=http]/best[height<=480]'
-engines, room = queue.LifoQueue(), threading.Semaphore(3)  # an engine keeps YouTube's player code, so the second song needs fewer steps; three at a time are enough
-def look(vid, video):
+engines, refused, room = {(v, q): queue.LifoQueue() for v in (False, True) for q in (False, True)}, {}, threading.Semaphore(3)  # an engine keeps YouTube's player code, so the second song needs fewer steps; three at a time are enough
+def look(vid, video=False, quick=False):
+    """quick: the answer YouTube gives to one kind of player needs no player code and no waiting, but some songs are refused there"""
+    free = engines[video, quick]
     with room:
-        try: y = engines.get_nowait() if not video else None
+        try: y = free.get_nowait()
         except queue.Empty: y = None
-        y = y or yt_dlp.YoutubeDL({**ydl_opts(), 'extractor_args': {'youtube': {'skip': ['hls', 'dash', 'translated_subs']}}, **({'format': VIDEO} if video else {})})
+        y = y or yt_dlp.YoutubeDL({**ydl_opts(), 'extractor_args': {'youtube': {'skip': ['hls', 'dash', 'translated_subs'], **({'player_client': ['visionos']} if quick else {})}}, **({'format': VIDEO} if video else {})})
         info = y.extract_info(f'https://www.youtube.com/watch?v={vid}', download=False)
-        if not video: engines.put(y)
+        free.put(y)
         return info
+
+def refuse(vid, seconds):
+    refused[vid] = time.time() + seconds
+    with guard: [refused.pop(k, None) for k in list(refused)[:-500]]
 
 def source(vid, fresh=False):
     """vid is the id of a song, or 'v:' and the id of a video"""
@@ -192,10 +234,16 @@ def source(vid, fresh=False):
         s = sources.get(vid)
         if fresh and s and time.time() - s['made'] > 20: s = None
         if s and s['until'] > time.time(): return s
-        info = look(vid[-11:], vid.startswith('v:'))
-        if 'manifest' in info['url'] or not str(info.get('protocol', '')).startswith('http'): raise ValueError('no direct stream')
+        direct = lambda i: bool(i.get('url')) and 'manifest' not in i['url'] and str(i.get('protocol', '')).startswith('http')
+        video, info = vid.startswith('v:'), None
+        if refused.get(vid, 0) < time.time():
+            try: info = look(vid[-11:], video, quick=True)
+            except Exception: pass
+            if not info or not direct(info): refuse(vid, 600); info = None
+        quick = bool(info); info = info or look(vid[-11:], video)
+        if not direct(info): raise ValueError('no direct stream')
         m = re.search(r'[?&]expire=(\d+)', info['url'])
-        s = {'url': info['url'], 'headers': info.get('http_headers') or {}, 'made': time.time(), 'ready': info.get('available_at') or 0, 'until': min(int(m.group(1)) - 600 if m else time.time() + 3600, time.time() + 5 * 3600)}
+        s = {'quick': quick, 'url': info['url'], 'headers': info.get('http_headers') or {}, 'made': time.time(), 'ready': info.get('available_at') or 0, 'until': min(int(m.group(1)) - 600 if m else time.time() + 3600, time.time() + 5 * 3600)}
         with guard:
             sources[vid] = s
             for old in sorted(sources, key=lambda k: sources[k]['made'])[:-60]: sources.pop(old); locks.pop(old, None)
@@ -211,11 +259,15 @@ def fetch_part(vid, start, end):
                 return r.read(), int(r.headers.get('Content-Range', '/0').rsplit('/', 1)[1]), r.headers.get('Content-Type', 'audio/mp4')
         except urllib.error.HTTPError as e:
             if e.code == 416: raise
+            if s['quick']:  # this one has to go the long way
+                refuse(vid, 6 * 3600)
+                with guard: sources.get(vid) is s and sources.pop(vid)
+                wait, last = 0, e; continue
             wait, last = 1.5, e
         except (OSError, http.client.HTTPException) as e: wait, last = .3, e  # a connection that broke
     raise IOError(f'stream refused: {last!r}')
 
-PART = 1 << 19
+PART = 1 << 18  # small, so that a slow connection has the first seconds soon
 parts, parts_lock = {}, threading.Lock()
 def keep_part(vid, n, body, total, kind):
     """Writes a played part to its place; a song that is complete becomes a normal file"""
@@ -261,7 +313,7 @@ def film(vid):
     """The pictures of a music video, without sound. They are not stored."""
     m = re.fullmatch(r'bytes=(\d+)-(\d*)', request.headers.get('Range', 'bytes=0-'))
     if not m or not re.fullmatch(r'[\w-]{11}', vid, re.ASCII): abort(404)
-    start = int(m.group(1)); end = min(int(m.group(2) or start + 2 * PART - 1), start + 2 * PART - 1)
+    start = int(m.group(1)); size = PART if start == 0 else 4 * PART; end = min(int(m.group(2) or start + size - 1), start + size - 1)
     try: body, total, kind = fetch_part('v:' + vid, start, end)
     except urllib.error.HTTPError: abort(416)
     except Exception as e: log.error('film %s: %r', vid, e); abort(502)
@@ -274,7 +326,7 @@ def api_play():
     vid = song_id(data.get('original_url') or data.get('url'))
     if not vid: return jsonify({'success': False})
     try:
-        if not stored(vid, SONGS, CACHE)[1]: source(vid) if data.get('prepare') else fetch_part(vid, 0, 1023)
+        if not stored(vid, SONGS, CACHE)[1]: fetch_part(vid, 0, 1023)  # also when it is only prepared: a refusal shows here, not when the song should start
         return jsonify({'success': True, 'stream_url': f'/stream/{vid}'})
     except Exception as e: log.error('play %s: %r', vid, e); return jsonify({'success': False})
 
